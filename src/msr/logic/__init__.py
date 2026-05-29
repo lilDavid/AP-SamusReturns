@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -12,7 +13,7 @@ from typing_extensions import override
 from ..data import GAME_NAME
 from ..data.region_data import Door
 from ..data.room_names import RoomName
-from ..items import ItemName
+from ..items import BASE_ENERGY, DAMAGE_REDUCTION, ItemName
 from ..options import IBJ, DamageBoost, Knowledge, LogicTrick, MorphExtend, Movement, SuperJump, WallJump
 
 if TYPE_CHECKING:
@@ -205,6 +206,29 @@ can_tunnel_steel_orb = Or(can_beam_burst & can_beam_block_through_tunnel, can_po
 can_thorns = Has(ItemName.LightningArmor) | can_damage_boost(DamageBoost.option_static)
 # Fleech swarms deactivate if you have Gravity Suit
 can_fleech_swarm = HasAny(ItemName.LightningArmor, ItemName.GravitySuit)
+
+
+@dataclass
+class HasEnergy(Rule["SamusReturnsWorld"], game=GAME_NAME):
+    energy: int = 0
+
+    @override
+    def _instantiate(self, world: SamusReturnsWorld) -> Rule.Resolved:
+        e_tanks = math.ceil((self.energy - BASE_ENERGY) / world.ammo_amounts[ItemName.EnergyTank])
+        return Has(ItemName.EnergyTank, count=e_tanks).resolve(world)
+
+
+def can_take_damage(energy: int, lightning_armor: bool = True):
+    energy_1_suit = math.ceil(energy * DAMAGE_REDUCTION[1])
+    energy_2_suits = math.ceil(energy * DAMAGE_REDUCTION[2])
+
+    requirement = HasEnergy(energy)
+    requirement |= HasAny(ItemName.VariaSuit, ItemName.GravitySuit) & HasEnergy(energy_1_suit)
+    requirement |= HasAll(ItemName.VariaSuit, ItemName.GravitySuit) & HasEnergy(energy_2_suits)
+    if lightning_armor:
+        requirement |= Has(ItemName.LightningArmor)
+    return requirement
+
 
 door_rules = {
     Door.Open: True_(),

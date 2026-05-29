@@ -193,6 +193,7 @@ def get_ammo_id(launcher: str):
 
 BASE_ENERGY = 99
 BASE_AEION = 1000
+DAMAGE_REDUCTION = [1.0, 0.75, 0.5]  # By suit count
 
 default_ammo_amounts: dict[str, int] = {
     ItemName.EnergyTank: 100,

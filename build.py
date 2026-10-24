@@ -102,7 +102,7 @@ def build_apworld():
     setup_requirements()
 
     logger.info("Packaging APWorld")
-    call_ap_component("Build APWorlds", GAME_NAME)
+    call_ap_component("Build APWorlds", GAME_NAME, "--skip_open_folder")
     apworld_name = f"{WORLD_NAME}.apworld"
     shutil.copy(ap_path.joinpath("build", "apworlds", apworld_name), BUILD_PATH / apworld_name)
 

@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from .. import SamusReturnsWorld
 
 
-class EnemyType(Enum):
+class MissileDamageType(Enum):
     NORMAL = "normal enemy", 100, 1000
     WEAK_METROID = "weak Metroid", 100, 300  # Alpha, Gamma
     # ZETA_METROID = "Zeta Metroid", 70, 300
@@ -35,7 +35,7 @@ class EnemyType(Enum):
 @dataclass
 class CanDamageWithMissiles(Rule["SamusReturnsWorld"], game=GAME_NAME):
     damage: int
-    enemy_type: EnemyType
+    enemy_type: MissileDamageType
 
     @override
     def _instantiate(self, world: SamusReturnsWorld) -> Rule.Resolved:
@@ -60,7 +60,7 @@ class CanDamageWithMissiles(Rule["SamusReturnsWorld"], game=GAME_NAME):
 
     class Resolved(Rule.Resolved):
         damage: int
-        enemy_type: EnemyType
+        enemy_type: MissileDamageType
         missiles: CanDamageWithMissiles.AmmoInfo
         supers: CanDamageWithMissiles.AmmoInfo
 
@@ -69,25 +69,42 @@ class CanDamageWithMissiles(Rule["SamusReturnsWorld"], game=GAME_NAME):
                 return 0
             return ammo_info.launcher_ammo + state.count(ammo_info.tank_name, self.player) * ammo_info.tank_ammo
 
-        @override
-        def _evaluate(self, state: CollectionState) -> bool:
+        def get_current_ammo(self, state: CollectionState) -> int:
             missile_damage = self.enemy_type.missile_damage * self.get_ammo(self.missiles, state)
             super_damage = self.enemy_type.super_damage * self.get_ammo(self.supers, state)
-            return missile_damage + super_damage >= self.damage
+            return missile_damage + super_damage
+
+        @override
+        def _evaluate(self, state: CollectionState) -> bool:
+            return self.get_current_ammo(state) >= self.damage
 
         @override
         def explain_json(self, state: CollectionState | None = None) -> list[JSONMessagePart]:
+            if not state:
+                color = "cyan"
+                damage = str(self.damage)
+            else:
+                current = self.get_current_ammo(state)
+                color = "green" if current >= self.damage else "salmon"
+                damage = f"{current}/{self.damage}"
             return [
-                {"type": "text", "text": "Deal "},
-                {"type": "color", "color": "green" if state and self(state) else "salmon", "text": str(self.damage)},
-                {"type": "text", "text": " damage to "},
+                {"type": "text", "text": "Can deal "},
+                {"type": "color", "color": color, "text": damage},
+                {"type": "text", "text": " missile damage to "},
                 {"type": "color", "color": "cyan", "text": self.enemy_type.description},
-                {"type": "text", "text": " with Missiles and Super Missiles"},
             ]
 
         @override
+        def explain_str(self, state: CollectionState | None = None) -> str:
+            if not state:
+                damage = str(self.damage)
+            else:
+                damage = f"{self.get_current_ammo(state)}/{self.damage}"
+            return f"Can deal {damage} missile damage to {self.enemy_type.description}"
+
+        @override
         def __str__(self) -> str:
-            return f"Deal {self.damage} damage to {self.enemy_type.description} with Missiles and Super Missiles"
+            return f"Can deal {self.damage} missile damage to {self.enemy_type.description}"
 
 
 can_damage_metroid_no_ammo = Has(ItemName.IceBeam) | can_beam_burst
@@ -96,7 +113,7 @@ can_beam_burst_and_ice_beam = Has(ItemName.IceBeam) & can_beam_burst
 
 
 def can_damage_weak_metroid(health: int):
-    return can_damage_metroid_no_ammo | CanDamageWithMissiles(health, EnemyType.WEAK_METROID)
+    return can_damage_metroid_no_ammo | CanDamageWithMissiles(health, MissileDamageType.WEAK_METROID)
 
 
 can_combat_alpha = can_damage_metroid_no_ammo | can_any_missile  # Farm the projectiles

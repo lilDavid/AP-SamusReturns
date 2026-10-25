@@ -27,7 +27,7 @@ from ...logic import (
     can_wall_jump,
     door_rules,
 )
-from ...logic.combat import CanDamageWithMissiles, EnemyType, can_combat_omega, can_combat_zeta
+from ...logic.combat import CanDamageWithMissiles, MissileDamageType, can_combat_omega, can_combat_zeta
 from ...options import IBJ, DamageBoost, MorphExtend, Movement, SuperJump, WallJump
 from ..room_names import Area, Area6, Area7
 from ..room_names import Area5Lobby as Area5
@@ -46,7 +46,7 @@ can_navigate_hideout_sprawl_tunnels = And(
 )
 can_combat_diggernaut = And(
     # Only the first phase has a resources issue, the rest can be done with bombs as your only damage
-    Has(ItemName.PlasmaBeam) | CanDamageWithMissiles(3000, EnemyType.DIGGERNAUT),
+    Has(ItemName.PlasmaBeam) | CanDamageWithMissiles(3000, MissileDamageType.DIGGERNAUT),
     HasAll(ItemName.MorphBall, ItemName.Bomb, ItemName.SpiderBall, ItemName.SpaceJump),
 )
 can_cross_swarm_square = Or(

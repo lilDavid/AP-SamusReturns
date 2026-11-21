@@ -24,6 +24,23 @@ if TYPE_CHECKING:
 
 
 @dataclass
+class Skippable(WrapperRule["SamusReturnsWorld"], game=GAME_NAME):
+    @override
+    def _instantiate(self, world: SamusReturnsWorld) -> Rule.Resolved:
+        inner = self.child.resolve(world)
+        if inner.always_true or not world.is_universal_tracker():
+            return inner
+        return self.Resolved(inner, Has(world.glitches_item_name).resolve(world), player=world.player)
+
+    class Resolved(WrapperRule.Resolved):
+        sequence_break: Rule.Resolved
+
+        @override
+        def _evaluate(self, state: CollectionState) -> bool:
+            return self.child(state) or self.sequence_break(state)
+
+
+@dataclass
 class HasDna(Rule["SamusReturnsWorld"], game=GAME_NAME):
     @override
     def _instantiate(self, world: SamusReturnsWorld) -> Rule.Resolved:
@@ -259,12 +276,13 @@ class CanEscape(WrapperRule["SamusReturnsWorld"], game=GAME_NAME):
             return self.child.resolve(world)
 
         if world.settings.universal_tracker_settings.sequence_break_ponr:
-            rule = self.child | Has(world.glitches_item_name)
+            sequence_break = Has(world.glitches_item_name)
         else:
-            rule = self.child
+            sequence_break = False_()
 
         return self.Resolved(
-            rule.resolve(world),
+            self.child.resolve(world),
+            sequence_break.resolve(world),
             explain_rule=world.settings.universal_tracker_settings.explain_ponr,
             room=str(self.room),
             player=world.player,
@@ -274,25 +292,39 @@ class CanEscape(WrapperRule["SamusReturnsWorld"], game=GAME_NAME):
     def rule(self):
         return self.child
 
-    class Resolved(WrapperRule.Resolved):
+    class Resolved(Skippable.Resolved):
         room: str
         explain_rule: bool = True
 
         @override
         def explain_json(self, state: CollectionState | None = None) -> list[JSONMessagePart]:
-            messages: list[JSONMessagePart] = [
-                {"type": "color", "color": "cyan", "text": "Cannot" if state and not self(state) else "Can"},
-                {"type": "text", "text": f" escape {self.room}"},
-            ]
             if self.explain_rule:
-                messages.append({"type": "text", "text": " ["})
-                messages.extend(self.child.explain_json(state))
-                messages.append({"type": "text", "text": "]"})
-            return messages
+                return [
+                    {"type": "text", "text": "Can escape "},
+                    {"type": "color", "color": "cyan", "text": self.room},
+                    {"type": "text", "text": " ["},
+                    *self.child.explain_json(state),
+                    {"type": "text", "text": "]"},
+                ]
+            if not state:
+                color = "cyan"
+                can = "Can"
+            elif self(state):
+                color = "green"
+                can = "Can"
+            else:
+                color = "salmon"
+                can = "Cannot"
+            return [
+                {"type": "color", "color": color, "text": can},
+                {"type": "text", "text": " escape "},
+                {"type": "color", "color": "cyan", "text": self.room},
+            ]
 
         @override
         def explain_str(self, state: CollectionState | None = None) -> str:
-            message = f"{'Cannot' if state and not self(state) else 'Can'} escape {self.room}"
+            can = "Cannot" if self.explain_rule and state and not self(state) else "Can"
+            message = f"{can} escape {self.room}"
             if self.explain_rule:
                 message += f" [{self.child.explain_str(state)}]"
             return message

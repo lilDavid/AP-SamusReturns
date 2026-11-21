@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from BaseClasses import CollectionState
 from NetUtils import JSONMessagePart
 from rule_builder.options import OptionFilter
-from rule_builder.rules import And, Has, HasAll, HasAny, Or, Rule, True_, WrapperRule
+from rule_builder.rules import And, Has, HasAll, HasAny, Or, Rule, True_
 from typing_extensions import override
 
 from ..data import GAME_NAME
@@ -15,6 +15,7 @@ from ..data.room_names import Area
 from ..items import ItemName, launcher_to_ammo
 from ..options import CombatLogic
 from . import (
+    Skippable,
     can_any_missile,
     can_beam_burst,
     can_bomb_block,
@@ -119,16 +120,14 @@ class CanDamageWithMissiles(Rule["SamusReturnsWorld"], game=GAME_NAME):
 
 
 @dataclass
-class CanCombat(WrapperRule["SamusReturnsWorld"], game=GAME_NAME):
+class CanCombat(Skippable, game=GAME_NAME):
     area: Area | None = None
 
     @override
     def _instantiate(self, world: SamusReturnsWorld) -> Rule.Resolved:
         inner = self.child.resolve(world)
-
         if inner.always_true or not world.is_universal_tracker():
             return inner
-
         return self.Resolved(
             inner,
             Has(world.glitches_item_name).resolve(world),
@@ -136,13 +135,8 @@ class CanCombat(WrapperRule["SamusReturnsWorld"], game=GAME_NAME):
             player=world.player,
         )
 
-    class Resolved(WrapperRule.Resolved):
-        sequence_break: Rule.Resolved
+    class Resolved(Skippable.Resolved):
         area_name: str | None
-
-        @override
-        def _evaluate(self, state: CollectionState) -> bool:
-            return self.child(state) or self.sequence_break(state)
 
         def header(self) -> str:
             if self.area_name is None:

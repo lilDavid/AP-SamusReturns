@@ -4,8 +4,9 @@ import itertools
 from typing import TYPE_CHECKING
 
 from BaseClasses import Region
+from rule_builder.rules import Has, True_
 
-from .data.region_data import ExitData, Subregion
+from .data.region_data import AreaData, ExitData, Subregion
 from .data.region_data.area_1 import area_1_data
 from .data.region_data.area_2 import area_2_entryway_data, area_2_exterior_data, area_2_interior_data
 from .data.region_data.area_3 import area_3_caverns_data, area_3_exterior_data, area_3_interior_data
@@ -16,9 +17,10 @@ from .data.region_data.area_7 import area_7_data
 from .data.region_data.area_8 import area_8_data
 from .data.region_data.surface import surface_east_data, surface_west_data
 from .data.room_names import RoomName
-from .items import SamusReturnsItem
+from .items import ItemName, SamusReturnsItem
 from .locations import SamusReturnsLocation, location_table
 from .logic import door_rules
+from .logic.combat import combat_logic_normal
 
 if TYPE_CHECKING:
     from . import SamusReturnsWorld
@@ -44,11 +46,17 @@ all_areas_data = (
 )
 
 
+def combat_logic(area: AreaData):
+    if area.combat_etanks == 0:
+        return True_()
+    return combat_logic_normal(Has(ItemName.EnergyTank, count=area.combat_etanks), area=area.area)
+
+
 def walk_region_graph():
     for area in all_areas_data:
         for room in area.rooms:
             for subregion in room.regions:
-                yield room, subregion
+                yield area, room, subregion
 
 
 def can_take_exit(exit: ExitData):
@@ -57,7 +65,7 @@ def can_take_exit(exit: ExitData):
 
 def create_regions(world: SamusReturnsWorld):
     regions: list[Region] = []
-    for room, subregion in walk_region_graph():
+    for _, room, subregion in walk_region_graph():
         name = room.name.subregion(subregion.name)
         region = Region(
             name,
@@ -84,15 +92,15 @@ def create_regions(world: SamusReturnsWorld):
 
 
 def set_location_rules(world: SamusReturnsWorld):
-    for room, subregion in walk_region_graph():
+    for area, room, subregion in walk_region_graph():
         for action in itertools.chain(subregion.pickups, subregion.events):
             location = world.get_location(room.name.location(action.name))
-            access_rule = action.access_rule
+            access_rule = combat_logic(area) & action.access_rule
             world.set_rule(location, access_rule)
 
 
 def connect_entrances(world: SamusReturnsWorld):
-    for room, subregion in walk_region_graph():
+    for area, room, subregion in walk_region_graph():
 
         def resolve_region_name(name: str | RoomName | Subregion, room: RoomName = room.name):
             if isinstance(name, RoomName):
@@ -107,6 +115,6 @@ def connect_entrances(world: SamusReturnsWorld):
             world.create_entrance(
                 region,
                 world.get_region(resolve_region_name(exit.destination)),
-                can_take_exit(exit),
+                combat_logic(area) & can_take_exit(exit),
                 f"{region_name} - {exit.door.value} to {exit.destination}",
             )

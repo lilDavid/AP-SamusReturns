@@ -30,10 +30,17 @@ from ...logic import (
     can_spider,
     can_spider_boost,
     can_super_jump_morph_extend,
+    can_take_damage,
     can_thorns,
     can_wall_jump,
 )
-from ...logic.combat import can_combat_alpha, can_combat_evolved_alpha, can_combat_gamma
+from ...logic.combat import (
+    can_combat_alpha,
+    can_combat_arachnus,
+    can_combat_evolved_alpha,
+    can_combat_gamma,
+    combat_logic_normal,
+)
 from ...options import IBJ, DamageBoost, Movement, WallJump
 from ..room_names import Area, Area1
 from ..room_names import Area2Entryway as Entryway
@@ -66,11 +73,13 @@ can_escape_whimsical_waterwheels = CanEscape(
     can_almost_high_ledge,
     Interior.WhimsicalWaterwheels,
 )
+can_combat_hi_jump = combat_logic_normal(can_take_damage(150))
 
 can_escape_transport_access = CanEscape(Or(can_spider, can_shorter_shaft & can_thorns), Entryway.TransportAccess)
 
 area_2_exterior_data = AreaData(
     area=Area.Area2Exterior,
+    combat_etanks=0,
     rooms=[
         RoomData(
             Exterior.DamExterior,
@@ -266,7 +275,7 @@ area_2_exterior_data = AreaData(
                         ),
                     ],
                     pickups=[
-                        PickupData(),
+                        PickupData(access_rule=can_combat_arachnus),
                     ],
                 )
             ],
@@ -871,6 +880,7 @@ area_2_exterior_data = AreaData(
 
 area_2_interior_data = AreaData(
     area=Area.Area2Interior,
+    combat_etanks=0,
     rooms=[
         RoomData(
             Interior.WaveBeam,
@@ -1384,11 +1394,12 @@ area_2_interior_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Interior.InteriorTeleporter.subregion("Lower"),
-                            access_rule=can_escape_hi_jump_access.rule,
+                            access_rule=can_combat_hi_jump & can_escape_hi_jump_access.rule,
                         ),
                         ExitData(
                             Door.Missile,
                             Interior.HighJumpBoots.subregion("Upper"),
+                            access_rule=can_combat_hi_jump,
                         ),
                     ],
                 )
@@ -1518,6 +1529,7 @@ area_2_interior_data = AreaData(
 
 area_2_entryway_data = AreaData(
     area=Area.Area2Entryway,
+    combat_etanks=0,
     rooms=[
         RoomData(
             Entryway.TransportAreas1And3,

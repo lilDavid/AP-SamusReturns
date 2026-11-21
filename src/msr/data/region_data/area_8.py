@@ -23,22 +23,13 @@ from ...logic import (
     can_wall_jump,
     door_rules,
 )
-from ...logic.combat import CanDamageWithMissiles, MissileDamageType, can_beam_burst_and_ice_beam
+from ...logic.combat import can_combat_metroid_larva, can_combat_queen
 from ...options import MorphExtend, Movement, ReverseArea8, SuperJump, WallJump
 from ..room_names import Area, Area7, Area8, SurfaceWest
 from . import AreaData, Door, EventData, ExitData, PickupData, RegionData, RoomData, Subregion
 
 can_reverse_area_8 = True_(options=[OptionFilter(ReverseArea8, ReverseArea8.option_true)])
 
-# TODO: Bombless Metroid combat trick
-can_combat_metroid_larva = Has(ItemName.IceBeam) & can_any_missile & can_bomb_block
-can_combat_queen = And(
-    can_spider,
-    Has(ItemName.SpaceJump) | can_spider_boost,
-    # The resource logic for this fight is super weird. Expect renewable damage and at least one limited source I guess
-    can_beam_burst_and_ice_beam,
-    CanDamageWithMissiles(3500, MissileDamageType.QUEEN) | can_power_bomb,
-)
 
 can_climb_nest_network = Or(
     can_climb_wall,
@@ -80,6 +71,7 @@ can_escape_queen_arena = CanEscape(
 
 area_8_data = AreaData(
     area=Area.Area8,
+    combat_etanks=5,
     rooms=[
         RoomData(
             Area8.TransportSurface,

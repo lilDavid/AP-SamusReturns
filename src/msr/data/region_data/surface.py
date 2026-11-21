@@ -18,7 +18,7 @@ from ...logic import (
     can_spider_boost,
     can_thorns,
 )
-from ...logic.combat import can_damage_weak_metroid
+from ...logic.combat import can_combat_ridley, has_weak_metroid_ammo
 from ...options import IBJ, Movement
 from ..room_names import Area, Area1, Area8
 from ..room_names import SurfaceEast as East
@@ -33,13 +33,10 @@ can_cross_transport_area_8 = And(
     Has(ItemName.Hatchling),
     Or(Has(ItemName.SpaceJump), can_spider_boost, can_thorns, can_climb_elevated_shaft),
 )
-can_combat_ridley = And(
-    Has(ItemName.SpaceJump),  # Get over tail slide attack
-    HasAll(ItemName.SpazerBeam, ItemName.PlasmaBeam),  # Courtesy to the player until I add actual combat logic
-)
 
 surface_east_data = AreaData(
     area=Area.SurfaceEast,
+    combat_etanks=0,
     rooms=[
         RoomData(
             East.LandingSite,
@@ -319,7 +316,7 @@ surface_east_data = AreaData(
                     pickups=[
                         PickupData(
                             "Alpha Metroid",
-                            access_rule=can_damage_weak_metroid(700),
+                            access_rule=has_weak_metroid_ammo(700),
                         )
                     ],
                 ),
@@ -660,6 +657,7 @@ surface_east_data = AreaData(
 
 surface_west_data = AreaData(
     Area.SurfaceWest,
+    combat_etanks=5,
     rooms=[
         RoomData(
             West.LandingSite,

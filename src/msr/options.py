@@ -65,6 +65,15 @@ class LogicTrick(Choice):
     default = option_disable
 
 
+class CombatLogic(Choice):
+    # TODO: docstring
+    display_name = "Combat Logic"
+    option_normal = 1
+    option_minimal = 2  # Ammo logic only
+    option_no_logic = 3
+    default = option_normal
+
+
 class WallJump(LogicTrick):
     """
     Jump off of walls in midair.
@@ -242,6 +251,7 @@ msr_option_groups = [
     OptionGroup(
         "Logic",
         [
+            CombatLogic,
             Knowledge,
             WallJump,
             SuperJump,
@@ -286,6 +296,7 @@ class SamusReturnsOptions(PerGameCommonOptions):
     reverse_area_8: ReverseArea8
 
     # Logic
+    combat_logic: CombatLogic
     knowledge: Knowledge
     wall_jump: WallJump
     super_jump: SuperJump

@@ -27,7 +27,7 @@ from ...logic import (
     can_wall_jump,
     door_rules,
 )
-from ...logic.combat import CanDamageWithMissiles, MissileDamageType, can_combat_omega, can_combat_zeta
+from ...logic.combat import can_combat_diggernaut, can_combat_omega, can_combat_zeta
 from ...options import IBJ, DamageBoost, MorphExtend, Movement, SuperJump, WallJump
 from ..room_names import Area, Area6, Area7
 from ..room_names import Area5Lobby as Area5
@@ -43,11 +43,6 @@ can_navigate_hideout_sprawl_tunnels = And(
     HasAll(ItemName.ScrewAttack, ItemName.SuperMissile, ItemName.GrappleBeam),
     can_bomb_block,
     # Screw attack is necessary to do this and sufficient to access the save station
-)
-can_combat_diggernaut = And(
-    # Only the first phase has a resources issue, the rest can be done with bombs as your only damage
-    Has(ItemName.PlasmaBeam) | CanDamageWithMissiles(3000, MissileDamageType.DIGGERNAUT),
-    HasAll(ItemName.MorphBall, ItemName.Bomb, ItemName.SpiderBall, ItemName.SpaceJump),
 )
 can_cross_swarm_square = Or(
     Has(ItemName.SpaceJump),
@@ -77,6 +72,7 @@ can_escape_swarm_square_to_transport = CanEscape(Has(ItemName.GrappleBeam), Area
 
 area_6_data = AreaData(
     area=Area.Area6,
+    combat_etanks=4,
     rooms=[
         RoomData(
             Area6.TransportArea7,

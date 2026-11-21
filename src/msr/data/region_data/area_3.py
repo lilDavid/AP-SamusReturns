@@ -31,10 +31,17 @@ from ...logic import (
     can_spider_boost_underwater,
     can_super_jump,
     can_super_jump_morph_extend,
+    can_take_damage,
     can_wall_jump,
     has_knowledge,
 )
-from ...logic.combat import can_combat_alpha, can_combat_evolved_alpha, can_combat_evolved_gamma, can_combat_gamma
+from ...logic.combat import (
+    can_combat_alpha,
+    can_combat_evolved_alpha,
+    can_combat_evolved_gamma,
+    can_combat_gamma,
+    combat_logic_normal,
+)
 from ...options import IBJ, DamageBoost, Knowledge, Movement, SuperJump, WallJump
 from ..room_names import Area
 from ..room_names import Area2Entryway as Area2
@@ -45,6 +52,7 @@ from ..room_names import Area4Caves as Area4
 from . import AreaData, Door, EventData, ExitData, PickupData, RegionData, RoomData, Subregion
 
 can_escape_factory_exterior_crevice = CanEscape(can_climb_wall, f"{Exterior.FactoryExt} crevice")
+can_combat_entrance_maze = combat_logic_normal(can_take_damage(200))
 
 can_escape_evolved_alpha_north_to_gamma = CanEscape(can_climb_wall & can_bomb_block, Caverns.Gamma2N)
 
@@ -68,9 +76,11 @@ can_escape_interior_gamma_arena_south = CanEscape(
     ),
     Interior.GammaS,
 )
+can_combat_factory_intersection = combat_logic_normal(can_take_damage(200))
 
 area_3_exterior_data = AreaData(
     area=Area.Area3Exterior,
+    combat_etanks=1,
     rooms=[
         RoomData(
             Exterior.TransportArea2,
@@ -467,6 +477,7 @@ area_3_exterior_data = AreaData(
                     pickups=[
                         PickupData(
                             access_rule=And(
+                                can_combat_entrance_maze,
                                 Has(ItemName.MorphBall),
                                 Or(
                                     HasAny(ItemName.SpaceJump, ItemName.PhaseDrift),
@@ -791,6 +802,7 @@ area_3_exterior_data = AreaData(
 
 area_3_caverns_data = AreaData(
     area=Area.Area3Caverns,
+    combat_etanks=1,
     rooms=[
         RoomData(
             Caverns.TransportFactoryExtN,
@@ -1664,6 +1676,7 @@ area_3_caverns_data = AreaData(
 
 area_3_interior_data = AreaData(
     area=Area.Area3Interior,
+    combat_etanks=2,
     rooms=[
         RoomData(
             Interior.SecuritySite,
@@ -1850,13 +1863,9 @@ area_3_interior_data = AreaData(
                     "Bottom",
                     exits=[
                         ExitData(
-                            Door.Normal,
-                            Interior.TransportFactoryExtE,
-                        ),
-                        ExitData(
                             Door.Open,
                             Interior.RamulkenResidence,
-                            access_rule=can_escape_ramulken_residence,
+                            access_rule=can_combat_factory_intersection & can_escape_ramulken_residence,
                         ),
                         ExitData(
                             Door.Open,
@@ -2051,11 +2060,12 @@ area_3_interior_data = AreaData(
                         ExitData(
                             Door.Normal,
                             Interior.FactoryIntersection.subregion("Bottom"),
-                            access_rule=can_escape_ramulken_residence.rule,
+                            access_rule=can_combat_factory_intersection & can_escape_ramulken_residence.rule,
                         ),
                         ExitData(
                             Door.Normal,
                             Interior.WallfireWatch.subregion("Main"),
+                            access_rule=can_combat_factory_intersection,
                         ),
                     ]
                 )

@@ -108,6 +108,7 @@ can_escape_evolved_zeta_arena = CanEscape(can_almost_high_jump, Interior.Zeta2)
 
 area_5_lobby_data = AreaData(
     area=Area.Area5Lobby,
+    combat_etanks=2,
     rooms=[
         RoomData(
             Lobby.LobbySaveStation,
@@ -793,6 +794,7 @@ area_5_lobby_data = AreaData(
 
 area_5_exterior_data = AreaData(
     area=Area.Area5Exterior,
+    combat_etanks=2,
     rooms=[
         RoomData(
             Exterior.TowerExt,
@@ -1243,6 +1245,7 @@ area_5_exterior_data = AreaData(
 
 area_5_interior_data = AreaData(
     area=Area.Area5Interior,
+    combat_etanks=3,
     rooms=[
         RoomData(
             Interior.TransportTowerLobbyE,

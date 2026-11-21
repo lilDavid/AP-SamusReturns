@@ -29,7 +29,7 @@ from ...logic import (
     can_thorns,
     can_wall_jump,
 )
-from ...logic.combat import can_combat_evolved_omega, can_combat_omega
+from ...logic.combat import can_combat_evolved_omega, can_combat_omega, combat_logic_normal
 from ...options import IBJ, Movement, SuperJump, WallJump
 from ..room_names import Area, Area6, Area7, Area8
 from . import AreaData, Door, ExitData, PickupData, RegionData, RoomData, Subregion
@@ -61,8 +61,11 @@ can_escape_grapple_puzzle_madness = CanEscape(
     Area7.GrapplePuzzleMadness,
 )
 
+can_combat_to_area_8 = combat_logic_normal(Has(ItemName.EnergyTank, count=5))
+
 area_7_data = AreaData(
     area=Area.Area7,
+    combat_etanks=4,
     rooms=[
         RoomData(
             Area7.LabTeleporterW,
@@ -561,18 +564,22 @@ area_7_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Left"),
-                            access_rule=can_escape_transport_to_area_6_bottom.rule,
+                            access_rule=can_combat_to_area_8 & can_escape_transport_to_area_6_bottom.rule,
                         ),
                         ExitData(
                             Door.Normal,
                             Area7.GrapplePuzzleMadness,
-                            access_rule=can_almost_high_ledge,
+                            access_rule=can_combat_to_area_8 & can_almost_high_ledge,
                         ),
                     ],
                     pickups=[
                         PickupData(
                             "Pitfall Blocks",
-                            access_rule=And(can_power_bomb, can_spider | Has(ItemName.PhaseDrift)),
+                            access_rule=And(
+                                can_combat_to_area_8,
+                                can_power_bomb,
+                                can_spider | Has(ItemName.PhaseDrift),
+                            ),
                         )
                     ],
                 ),
@@ -998,12 +1005,16 @@ area_7_data = AreaData(
                         ExitData(
                             Door.Normal,
                             Area7.GrapplePuzzleFoyer.subregion("Top"),
-                            access_rule=Has(ItemName.MorphBall),
+                            access_rule=can_combat_to_area_8 & Has(ItemName.MorphBall),
                         ),
                         ExitData(
                             Door.Elevator,
                             Area8.TransportArea7,
-                            access_rule=Has(ItemName.MorphBall) & can_climb_shaft,
+                            access_rule=And(
+                                can_combat_to_area_8,
+                                Has(ItemName.MorphBall),
+                                can_climb_shaft,
+                            ),
                         ),
                     ]
                 )

@@ -110,6 +110,7 @@ can_escape_basalt_basin = CanEscape(
 
 area_4_caves_data = AreaData(
     area=Area.Area4Caves,
+    combat_etanks=1,
     rooms=[
         RoomData(
             Caves.CavesIntersectionTerminal,
@@ -895,6 +896,7 @@ area_4_caves_data = AreaData(
 
 area_4_mines_data = AreaData(
     area=Area.Area4Mines,
+    combat_etanks=2,
     rooms=[
         RoomData(
             Mines.MinesIntersectionTerminal,

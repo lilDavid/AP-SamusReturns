@@ -29,6 +29,7 @@ class Door(Enum):
 
 class AreaData(NamedTuple):
     area: Area
+    combat_etanks: int
     rooms: Sequence[RoomData]
 
 

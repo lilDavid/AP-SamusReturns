@@ -64,11 +64,11 @@ class TankData(NamedTuple):
     ap_id: int
     item_id: ItemId
     model: ItemModel
-    is_useful: bool = False
+    is_progression: bool = False
 
     def classification(self):
-        if self.is_useful:
-            return ItemClassification.useful
+        if self.is_progression:
+            return ItemClassification.progression
         return ItemClassification.filler
 
     def pickup_sound(self):
@@ -111,7 +111,7 @@ tanks = {
     ItemName.MissileTank: TankData(1, ItemId.MISSILE_TANKS, ItemModel.MissileTank),
     ItemName.SuperMissileTank: TankData(2, ItemId.SUPER_MISSILE_TANKS, ItemModel.SuperMissileTank),
     ItemName.PowerBombTank: TankData(3, ItemId.POWER_BOMB_TANKS, ItemModel.PowerBombTank),
-    ItemName.EnergyTank: TankData(4, ItemId.ENERGY_TANKS, ItemModel.EnergyTank, is_useful=True),
+    ItemName.EnergyTank: TankData(4, ItemId.ENERGY_TANKS, ItemModel.EnergyTank, is_progression=True),
     ItemName.AeionTank: TankData(5, ItemId.MAX_AEION, ItemModel.AeionTank),
 }
 

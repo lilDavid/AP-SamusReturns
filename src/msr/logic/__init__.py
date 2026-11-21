@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from BaseClasses import CollectionState
 from NetUtils import JSONMessagePart
 from rule_builder.options import OptionFilter
-from rule_builder.rules import And, False_, Has, HasAll, HasAny, Or, Rule, True_, WrapperRule
+from rule_builder.rules import And, False_, Has, HasAll, HasAny, HasGroupUnique, Or, Rule, True_, WrapperRule
 from typing_extensions import override
 
 from ..data import GAME_NAME
@@ -19,7 +19,6 @@ from ..options import IBJ, DamageBoost, Knowledge, LogicTrick, MorphExtend, Move
 if TYPE_CHECKING:
     from .. import SamusReturnsWorld
 
-# TODO: Ammo logic
 # TODO: Separate out midair morph tricks
 # TODO: Separate vertical and diagonal IBJ tricks (so complex verticals and double diags are different)
 
@@ -219,12 +218,17 @@ class HasEnergy(Rule["SamusReturnsWorld"], game=GAME_NAME):
 
 
 def can_take_damage(energy: int, lightning_armor: bool = True):
+    if energy <= 0:
+        return True_()
+
     energy_1_suit = math.ceil(energy * DAMAGE_REDUCTION[1])
     energy_2_suits = math.ceil(energy * DAMAGE_REDUCTION[2])
 
-    requirement = HasEnergy(energy)
-    requirement |= HasAny(ItemName.VariaSuit, ItemName.GravitySuit) & HasEnergy(energy_1_suit)
-    requirement |= HasAll(ItemName.VariaSuit, ItemName.GravitySuit) & HasEnergy(energy_2_suits)
+    requirement = Or(
+        HasGroupUnique("Suits", 2) & HasEnergy(energy_2_suits),
+        HasGroupUnique("Suits", 1) & HasEnergy(energy_1_suit),
+        HasEnergy(energy),
+    )
     if lightning_armor:
         requirement |= Has(ItemName.LightningArmor)
     return requirement

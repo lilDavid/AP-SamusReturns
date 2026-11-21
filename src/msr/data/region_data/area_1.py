@@ -46,6 +46,7 @@ can_escape_inner_temple_west_hall = CanEscape(
 
 area_1_data = AreaData(
     area=Area.Area1,
+    combat_etanks=0,
     rooms=[
         RoomData(
             Area1.TransportSurfaceArea2,

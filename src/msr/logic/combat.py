@@ -195,7 +195,7 @@ def can_combat_boss(
     has_ammo: Rule[SamusReturnsWorld] | None = None,
     energy: int = 0,
 ):
-    return can_combat(can_kill, has_ammo, can_take_damage(energy, lightning_armor=False))
+    return can_combat(can_kill, has_ammo, can_take_damage(energy))
 
 
 def has_weak_metroid_ammo(health: int):
@@ -245,6 +245,6 @@ can_combat_ridley = can_combat(
     Has(ItemName.SpaceJump),  # Get over tail slide attack
     normal=And(
         HasAll(ItemName.SpazerBeam, ItemName.PlasmaBeam),  # Courtesy to the player
-        can_take_damage(900, lightning_armor=False),
+        can_take_damage(900),
     ),
 )

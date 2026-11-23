@@ -136,10 +136,8 @@ class DamageBoost(LogicTrick):
     """
     Taking damage and knockback to gain distance, or otherwise deliberately as part of navigation.
 
-    Static: Hitting spikes, or brief contact with thorns and purple liquid.
+    Static: Boost off of spikes and stationary enemies like blobthrowers
     """
-
-    # TODO: Look at thorns also
 
     display_name = "Damage Boost"
     option_static = 1
@@ -162,6 +160,26 @@ class Movement(LogicTrick):
     display_name = "Movement"
     option_simple = 1
     option_intermediate = 2
+
+
+class DamageRuns(LogicTrick):
+    """
+    Running through hazards like thorns, fleech swarms, and purple liquid.
+    Heated rooms and lava dives are not included in this trick.
+
+    Generous: Expects 2x energy
+    Normal: Expects 1.5x energy
+    Strict: Expects 1x energy
+    No Logic: Energy is not considered
+    """
+
+    display_name = "Damage Runs"
+    option_generous = 1
+    option_normal = 2
+    option_strict = 3
+    option_no_logic = 4
+
+    MULTIPLIERS = (2.0, 1.5, 1.0, 0.0)
 
 
 # World
@@ -258,6 +276,7 @@ msr_option_groups = [
             IBJ,
             MorphExtend,
             DamageBoost,
+            DamageRuns,
             Movement,
         ],
     ),
@@ -303,6 +322,7 @@ class SamusReturnsOptions(PerGameCommonOptions):
     infinite_bomb_jump: IBJ
     morph_extends: MorphExtend
     damage_boost: DamageBoost
+    damage_runs: DamageRuns
     movement: Movement
 
     # Game Patches

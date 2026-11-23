@@ -14,7 +14,7 @@ from ..data import GAME_NAME
 from ..data.region_data import Door
 from ..data.room_names import RoomName
 from ..items import BASE_ENERGY, DAMAGE_REDUCTION, ItemName
-from ..options import IBJ, DamageBoost, Knowledge, LogicTrick, MorphExtend, Movement, SuperJump, WallJump
+from ..options import IBJ, DamageBoost, DamageRuns, Knowledge, LogicTrick, MorphExtend, Movement, SuperJump, WallJump
 
 if TYPE_CHECKING:
     from .. import SamusReturnsWorld
@@ -234,21 +234,50 @@ class HasEnergy(Rule["SamusReturnsWorld"], game=GAME_NAME):
         return Has(ItemName.EnergyTank, count=e_tanks).resolve(world)
 
 
-def can_take_damage(energy: int, lightning_armor: bool = True):
+def can_take_damage(energy: int):
     if energy <= 0:
         return True_()
 
     energy_1_suit = math.ceil(energy * DAMAGE_REDUCTION[1])
     energy_2_suits = math.ceil(energy * DAMAGE_REDUCTION[2])
 
-    requirement = Or(
+    return Or(
         HasGroupUnique("Suits", 2) & HasEnergy(energy_2_suits),
         HasGroupUnique("Suits", 1) & HasEnergy(energy_1_suit),
         HasEnergy(energy),
     )
-    if lightning_armor:
-        requirement |= Has(ItemName.LightningArmor)
-    return requirement
+
+
+@dataclass
+class CanDamageRun(Rule["SamusReturnsWorld"], game=GAME_NAME):
+    energy: int
+
+    def get_rule(self, level: int):
+        if level == DamageRuns.option_disable:
+            return False_()
+        return And(
+            Trick(DamageRuns, level),
+            can_take_damage(int(self.energy * DamageRuns.MULTIPLIERS[level - 1])),
+        )
+
+    @override
+    def _instantiate(self, world: SamusReturnsWorld) -> Rule.Resolved:
+        damage_runs = world.options.damage_runs.value
+        rule = self.get_rule(damage_runs)
+        if not world.is_universal_tracker():
+            return rule.resolve(world)
+
+        from ..settings import TrackerTrickLogic
+
+        seq_break_tricks = world.settings.universal_tracker_settings.sequence_break_tricks
+        if damage_runs + 1 >= DamageRuns.option_no_logic or seq_break_tricks == TrackerTrickLogic.NONE:
+            seq_break = False_()
+        elif seq_break_tricks == TrackerTrickLogic.ALL:
+            seq_break = self.get_rule(DamageRuns.option_no_logic - 1)
+        else:
+            seq_break = self.get_rule(damage_runs + 1)
+
+        return Or(rule, seq_break).resolve(world)
 
 
 door_rules = {

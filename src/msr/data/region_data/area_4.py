@@ -2,6 +2,7 @@ from rule_builder.rules import And, Has, HasAll, HasAny, Or
 
 from ...items import ItemName
 from ...logic import (
+    CanDamageRun,
     CanEscape,
     can_almost_high_jump,
     can_almost_high_ledge,
@@ -39,12 +40,12 @@ from ..room_names import Area4Mines as Mines
 from ..room_names import Area5Lobby as Area5
 from . import AreaData, Door, EventData, ExitData, PickupData, RegionData, RoomData, Subregion
 
-can_cross_purple_puddle = Or(
-    Has(ItemName.SpaceJump),
-    can_spider,
-    # FIXME: Longest requires exactly one e-tank, and repeated dips are rather painful
-    can_damage_boost(DamageBoost.option_static),
-)
+
+def can_cross_purple_puddle(energy: int):
+    # TODO: Account for less time in liquid due to Gravity Suit
+    return Or(Has(ItemName.SpaceJump), can_spider, CanDamageRun(energy))
+
+
 can_traverse_transit_tunnel = can_spider | can_thorns
 can_cross_caves_gamma_hazards = Or(
     Has(ItemName.GrappleBeam),
@@ -303,12 +304,11 @@ area_4_caves_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Left Seal"),
-                            access_rule=can_cross_purple_puddle,
+                            access_rule=can_cross_purple_puddle(100),
                         ),
                         ExitData(
                             Door.Elevator,
                             Area3.TransportArea4.subregion("Transport"),
-                            access_rule=can_cross_purple_puddle,
                         ),
                     ],
                     events=[
@@ -324,12 +324,12 @@ area_4_caves_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Top"),
-                            access_rule=can_cross_purple_puddle,
+                            access_rule=can_cross_purple_puddle(200),  # Account for passing through here
                         ),
                         ExitData(
                             Door.Open,
                             Subregion("Right Seal"),
-                            access_rule=can_cross_purple_puddle,
+                            access_rule=can_cross_purple_puddle(200),  # Account for passing through here
                         ),
                         ExitData(
                             Door.Open,
@@ -352,7 +352,8 @@ area_4_caves_data = AreaData(
                                     Caves.TransportArea3Mines.location("Pickup Grapple Block"),
                                     ItemName.MorphBall,
                                 ),
-                                can_cross_purple_puddle,
+                                # Coming from either direction + backtracking + some recovery?
+                                can_cross_purple_puddle(200),
                             ),
                         )
                     ],
@@ -436,7 +437,10 @@ area_4_caves_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Bottom Left"),
-                            access_rule=can_spider,
+                            access_rule=Or(
+                                can_spider,
+                                Has(ItemName.MorphBall) & CanDamageRun(450),
+                            ),
                         ),
                         ExitData(
                             Door.MorphTunnel,
@@ -451,7 +455,10 @@ area_4_caves_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Bottom"),
-                            access_rule=can_spider,
+                            access_rule=Or(
+                                can_spider,
+                                Has(ItemName.MorphBall) & CanDamageRun(450),
+                            ),
                         ),
                         ExitData(
                             Door.MorphTunnel,
@@ -823,7 +830,11 @@ area_4_caves_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Left"),
-                            access_rule=Has(ItemName.SpaceJump) | can_spider_boost,
+                            access_rule=Or(
+                                Has(ItemName.SpaceJump),
+                                can_spider_boost,
+                                CanDamageRun(400),
+                            ),
                         ),
                     ],
                 ),

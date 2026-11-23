@@ -2,6 +2,7 @@ from rule_builder.rules import And, Has, HasAll, HasAny, Or
 
 from ...items import ItemName
 from ...logic import (
+    CanDamageRun,
     CanEscape,
     can_almost_high_jump,
     can_almost_high_ledge,
@@ -36,7 +37,7 @@ from . import AreaData, Door, ExitData, PickupData, RegionData, RoomData, Subreg
 can_cross_transport_to_area_5 = Or(
     HasAny(ItemName.HighJumpBoots, ItemName.SpaceJump),
     can_spider,
-    can_damage_boost(DamageBoost.option_static),
+    CanDamageRun(150),
 )
 can_cross_crumbling_bridge = Has(ItemName.PhaseDrift) | can_spider_boost
 can_navigate_hideout_sprawl_tunnels = And(

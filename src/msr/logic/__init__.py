@@ -218,11 +218,6 @@ can_damage_tough_enemy = Or(can_damage_tough_enemy_ranged, Has(ItemName.ScrewAtt
 can_blobthrower = can_beam_burst | can_power_bomb
 can_tunnel_steel_orb = Or(can_beam_burst & can_beam_block_through_tunnel, can_power_bomb)
 
-# Brief contact at least
-can_thorns = Has(ItemName.LightningArmor) | can_damage_boost(DamageBoost.option_static)
-# Fleech swarms deactivate if you have Gravity Suit
-can_fleech_swarm = HasAny(ItemName.LightningArmor, ItemName.GravitySuit)
-
 
 @dataclass
 class HasEnergy(Rule["SamusReturnsWorld"], game=GAME_NAME):
@@ -279,6 +274,13 @@ class CanDamageRun(Rule["SamusReturnsWorld"], game=GAME_NAME):
 
         return Or(rule, seq_break).resolve(world)
 
+
+def can_thorns(damage: int):
+    return Has(ItemName.LightningArmor) | CanDamageRun(damage)
+
+
+# Fleech swarms deactivate if you have Gravity Suit
+can_fleech_swarm = HasAny(ItemName.LightningArmor, ItemName.GravitySuit)
 
 door_rules = {
     Door.Open: True_(),

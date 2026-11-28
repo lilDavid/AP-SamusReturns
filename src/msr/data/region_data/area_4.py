@@ -46,11 +46,10 @@ def can_cross_purple_puddle(energy: int):
     return Or(Has(ItemName.SpaceJump), can_spider, CanDamageRun(energy))
 
 
-can_traverse_transit_tunnel = can_spider | can_thorns
 can_cross_caves_gamma_hazards = Or(
-    Has(ItemName.GrappleBeam),
+    HasAny(ItemName.GrappleBeam, ItemName.SpaceJump),
     can_spider_boost,
-    can_thorns,
+    can_thorns(50),
 )
 can_escape_evolved_alpha = CanEscape(can_almost_high_jump | Has(ItemName.GravitySuit), Caves.Alpha2)
 can_escape_spazer_chamber = CanEscape(door_rules[Door.Gigadora] & can_almost_high_ledge, Caves.SpazerBeam)
@@ -514,7 +513,7 @@ area_4_caves_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Subregion("Middle"),
-                            access_rule=can_traverse_transit_tunnel,
+                            access_rule=can_spider | can_thorns(60),
                         ),
                     ],
                 ),
@@ -524,7 +523,7 @@ area_4_caves_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Subregion("Top"),
-                            access_rule=can_traverse_transit_tunnel,
+                            access_rule=can_spider | can_thorns(80),
                         ),
                         ExitData(
                             Door.MorphTunnel,
@@ -543,7 +542,7 @@ area_4_caves_data = AreaData(
                     ],
                     pickups=[
                         PickupData(
-                            access_rule=can_traverse_transit_tunnel & can_bomb_block,
+                            access_rule=And(can_bomb_block, can_spider | can_thorns(30)),
                         )
                     ],
                 ),
@@ -656,7 +655,7 @@ area_4_caves_data = AreaData(
                         PickupData(
                             access_rule=Or(
                                 can_power_bomb,
-                                can_bomb & Has(ItemName.LightningArmor),
+                                can_bomb & can_thorns(140),
                                 HasAll(ItemName.Hatchling, ItemName.MorphBall),
                             )
                         )
@@ -1658,7 +1657,7 @@ area_4_mines_data = AreaData(
                     pickups=[
                         PickupData(
                             "Plants",
-                            access_rule=can_bomb_block & Has(ItemName.LightningArmor),
+                            access_rule=can_bomb_block & can_thorns(180),
                         ),
                         PickupData(
                             "Puzzle",

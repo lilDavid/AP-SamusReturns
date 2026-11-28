@@ -32,6 +32,7 @@ from ...logic import (
     can_super_jump,
     can_super_jump_morph_extend,
     can_take_damage,
+    can_thorns,
     can_wall_jump,
     has_knowledge,
 )
@@ -564,7 +565,11 @@ area_3_exterior_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Subregion("Pickup"),
-                            access_rule=Has(ItemName.LightningArmor) | can_spider,
+                            access_rule=Or(
+                                can_spider,
+                                can_thorns(120),  # Round trip
+                                And(can_thorns(60), can_bomb_block, can_blobthrower),
+                            ),
                         ),
                         ExitData(
                             Door.Open,
@@ -579,7 +584,7 @@ area_3_exterior_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Subregion("Main"),
-                            access_rule=Has(ItemName.LightningArmor) | can_spider,
+                            access_rule=can_thorns(60) | can_spider,
                         ),
                         ExitData(
                             Door.MorphTunnel,
@@ -649,7 +654,7 @@ area_3_exterior_data = AreaData(
                     pickups=[
                         PickupData(
                             "Bottom",
-                            access_rule=Has(ItemName.LightningArmor) & can_power_bomb,
+                            access_rule=can_thorns(180) & can_power_bomb,
                         ),
                     ],
                 ),
@@ -734,9 +739,9 @@ area_3_exterior_data = AreaData(
                                 # Escape
                                 Or(
                                     can_bomb_block & can_blobthrower,
-                                    HasAll(ItemName.MorphBall, ItemName.LightningArmor),
-                                    can_wall_jump(WallJump.option_intermediate),
                                     can_almost_higher_jump,
+                                    can_wall_jump(WallJump.option_intermediate),
+                                    And(Has(ItemName.MorphBall), can_thorns(60)),
                                 ),
                             ),
                         ),
@@ -1705,7 +1710,12 @@ area_3_interior_data = AreaData(
                                 ),
                                 Or(
                                     Has(ItemName.Hatchling),
-                                    can_bomb_block & HasAll(ItemName.MorphBall, ItemName.LightningArmor),
+                                    And(
+                                        can_bomb_block,
+                                        Has(ItemName.MorphBall),
+                                        can_thorns(250),
+                                        Has(ItemName.GrappleBeam) | can_thorns(490),  # Escape
+                                    ),
                                 ),
                             )
                         )
@@ -2215,7 +2225,7 @@ area_3_interior_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Subregion("Hiding Spot"),
-                            access_rule=Has(ItemName.LightningArmor) & can_bomb_block,  # To escape from the hiding spot
+                            access_rule=can_bomb_block,
                         ),
                         ExitData(
                             Door.MorphTunnel,

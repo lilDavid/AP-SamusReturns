@@ -2,6 +2,7 @@ from rule_builder.rules import And, Has, HasAll, HasAny, Or
 
 from ...items import VICTORY, ItemName
 from ...logic import (
+    CanDamageRun,
     CanEscape,
     HasDna,
     can_almost_high_ledge,
@@ -31,7 +32,7 @@ can_escape_energy_recharge_shaft = CanEscape(can_almost_high_ledge, room=East.En
 can_escape_transport_area_8 = CanEscape(can_climb_shaft, room=West.TransportArea8)
 can_cross_transport_area_8 = And(
     Has(ItemName.Hatchling),
-    Or(Has(ItemName.SpaceJump), can_spider_boost, can_thorns, can_climb_elevated_shaft),
+    Or(Has(ItemName.SpaceJump), can_spider_boost, can_thorns(80) & can_climb_elevated_shaft),
 )
 
 surface_east_data = AreaData(
@@ -700,8 +701,13 @@ surface_west_data = AreaData(
                         PickupData(
                             "Left",
                             access_rule=And(
-                                HasAll(ItemName.Hatchling, ItemName.LightningArmor, ItemName.MorphBall),
-                                can_climb_wall,
+                                HasAll(ItemName.Hatchling, ItemName.MorphBall),
+                                Or(
+                                    And(Has(ItemName.LightningArmor), can_climb_wall),
+                                    # Just assume backtracking through thorns, ignoring grapple
+                                    And(Has(ItemName.SpaceJump) | can_spider_boost, CanDamageRun(140)),
+                                    And(can_spider | can_ibj(IBJ.option_vertical), CanDamageRun(320)),
+                                ),
                             ),
                         )
                     ],

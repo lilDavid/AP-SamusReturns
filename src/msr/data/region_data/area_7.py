@@ -14,6 +14,7 @@ from ...logic import (
     can_climb_elevated_shaft,
     can_climb_shaft,
     can_climb_wall,
+    can_damage_boost,
     can_damage_tough_enemy_ranged,
     can_high_jump,
     can_high_ledge,
@@ -30,23 +31,24 @@ from ...logic import (
     can_wall_jump,
 )
 from ...logic.combat import can_combat_evolved_omega, can_combat_omega, combat_logic_normal
-from ...options import IBJ, Movement, SuperJump, WallJump
+from ...options import IBJ, DamageBoost, Movement, SuperJump, WallJump
 from ..room_names import Area, Area6, Area7, Area8
 from . import AreaData, Door, ExitData, PickupData, RegionData, RoomData, Subregion
 
-can_cross_omega_arena_north_access = Or(Has(ItemName.SpaceJump), can_spider_boost, can_thorns)
+can_cross_omega_arena_north_access = Or(Has(ItemName.SpaceJump), can_spider_boost, can_thorns(90))
 can_cross_wallfire_workstation_top = HasAny(ItemName.LightningArmor, ItemName.PhaseDrift) | can_blobthrower
 can_jump_up_wallfire_workstation = And(
     HasAny(ItemName.PhaseDrift, ItemName.LightningArmor),
     HasAny(ItemName.HighJumpBoots, ItemName.SpaceJump) | can_super_jump(SuperJump.option_easy),
 )
 
+can_thorns_spider_tunnel_s = can_thorns(280)
 can_escape_transport_to_area_6_bottom = CanEscape(can_climb_wall, f"{Area7.TransportArea6} bottom")
 can_escape_robot_regime_bottom = CanEscape(
     Or(
         can_high_jump,
         And(
-            can_thorns,
+            can_thorns_spider_tunnel_s,
             can_wall_jump(WallJump.option_intermediate) | can_spider,
         ),
     ),
@@ -80,20 +82,28 @@ area_7_data = AreaData(
                                 can_bomb_block,
                                 Or(
                                     Has(ItemName.ScrewAttack),
-                                    can_thorns,
+                                    can_thorns(74) & can_damage_boost(DamageBoost.option_static),
                                 ),
                             ),
                         ),
                         ExitData(
                             Door.Open,
                             Area7.RobotRetreat.subregion("Bottom"),
+                            # TODO: Adjust damage logic to account for spider boost taking you straight to teleporter?
                             access_rule=And(
                                 # Get to the teleporter area
                                 Or(
                                     # Via the first SB on the pickup route
                                     And(
                                         can_spider_boost,
-                                        can_thorns,
+                                        can_thorns(100),
+                                        Or(
+                                            HasAny(ItemName.Bomb, ItemName.SpringBall),
+                                            # Tricky unmorph to not get ejected by spikes
+                                            can_movement(Movement.option_intermediate),
+                                            # Spider boost low to hit the spikes next to the teleporter
+                                            can_damage_boost(DamageBoost.option_static),
+                                        ),
                                     ),
                                     # Through the screw blocks
                                     And(
@@ -134,7 +144,7 @@ area_7_data = AreaData(
                                     # the next condition covers
                                     can_climb_wall & can_bomb_block,
                                     # Up from the teleporter
-                                    can_thorns & can_bomb_block,
+                                    can_thorns(130) & can_bomb_block,
                                 ),
                                 # Get to the save station
                                 Or(
@@ -223,7 +233,7 @@ area_7_data = AreaData(
                             Area7.RobotRegime.subregion("Lower"),
                             access_rule=And(
                                 can_shorter_shaft,
-                                Has(ItemName.LightningArmor),
+                                can_thorns_spider_tunnel_s,
                                 # You need spring ball to jump low enough to not get ejected by the spikes LMAO
                                 # Tougher with high jump but I think still doable with a small enough jump
                                 Has(ItemName.SpringBall) & can_movement(Movement.option_intermediate),
@@ -387,7 +397,7 @@ area_7_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Area7.SpiderBoostTunnelS.subregion("Northwest"),
-                            access_rule=Has(ItemName.LightningArmor),
+                            access_rule=can_thorns_spider_tunnel_s,
                         ),
                         ExitData(
                             Door.Open,
@@ -599,7 +609,7 @@ area_7_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Center"),
-                            access_rule=Has(ItemName.ScrewAttack) | can_thorns,
+                            access_rule=Has(ItemName.ScrewAttack) | can_thorns(25),
                         ),
                     ],
                 ),
@@ -609,7 +619,7 @@ area_7_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Right"),
-                            access_rule=Has(ItemName.ScrewAttack) | can_thorns,
+                            access_rule=Has(ItemName.ScrewAttack) | can_thorns(25),
                         ),
                         ExitData(
                             Door.Normal,
@@ -988,8 +998,9 @@ area_7_data = AreaData(
                     pickups=[
                         PickupData(
                             access_rule=And(
-                                HasAll(ItemName.MorphBall, ItemName.LightningArmor),
+                                Has(ItemName.MorphBall),
                                 Has(ItemName.PhaseDrift) | can_spider_boost,
+                                can_thorns(250),
                             )
                         )
                     ],

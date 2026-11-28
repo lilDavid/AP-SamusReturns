@@ -91,7 +91,7 @@ area_8_data = AreaData(
                             access_rule=And(
                                 Has(ItemName.Hatchling),
                                 can_fly_vertical,
-                                Has(ItemName.SpaceJump) | can_thorns,
+                                Has(ItemName.SpaceJump) | can_thorns(90),
                             ),
                         ),
                     ],
@@ -113,10 +113,7 @@ area_8_data = AreaData(
                     pickups=[
                         PickupData(
                             "Left",
-                            access_rule=HasAll(
-                                ItemName.MorphBall,
-                                ItemName.LightningArmor,
-                            ),
+                            access_rule=Has(ItemName.MorphBall) & can_thorns(120),
                         )
                     ],
                 ),
@@ -222,7 +219,7 @@ area_8_data = AreaData(
                             access_rule=And(
                                 can_climb_wall,
                                 can_power_bomb,
-                                Has(ItemName.LightningArmor),
+                                can_thorns(200),
                                 Or(
                                     can_spider,
                                     Has(ItemName.PhaseDrift),
@@ -388,7 +385,7 @@ area_8_data = AreaData(
                                         And(
                                             Or(
                                                 door_rules[Door.MorphTunnel] & Has(ItemName.GrappleBeam),
-                                                can_thorns,
+                                                can_thorns(40),
                                             ),
                                             can_escape_nest_network_bottom_to_center,
                                         ),
@@ -428,13 +425,13 @@ area_8_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Bottom"),
-                            access_rule=can_thorns,
+                            access_rule=can_thorns(40),
                         ),
                     ],
                     pickups=[
                         PickupData(
                             "Hallway",
-                            access_rule=can_spider_boost | can_thorns,
+                            access_rule=can_spider_boost | can_thorns(120),
                         )
                     ],
                 ),
@@ -486,7 +483,12 @@ area_8_data = AreaData(
                                 Has(ItemName.MorphBall),
                                 can_shorter_shaft,
                                 can_any_missile,
-                                HasAny(ItemName.LightningArmor, ItemName.Hatchling),
+                                Or(
+                                    Has(ItemName.Hatchling),
+                                    can_thorns(240),
+                                    can_movement(Movement.option_simple) & can_thorns(180),
+                                    can_movement(Movement.option_intermediate),
+                                ),
                             )
                         )
                     ],
@@ -547,13 +549,10 @@ area_8_data = AreaData(
                                         Has(ItemName.Hatchling),
                                         # Need a way to stand still so it breaks the blocks
                                         can_power_bomb | can_spider,
-                                        can_thorns | can_spider,
+                                        can_thorns(90) | can_spider,
                                     ),
-                                    And(
-                                        can_power_bomb,
-                                        Has(ItemName.LightningArmor),
-                                        can_spider | Has(ItemName.PhaseDrift),
-                                    ),
+                                    And(can_power_bomb, can_spider, can_thorns(220)),
+                                    And(can_power_bomb, Has(ItemName.PhaseDrift), can_thorns(160)),
                                 ),
                             ),
                         )

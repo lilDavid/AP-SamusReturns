@@ -60,7 +60,7 @@ from . import AreaData, Door, ExitData, PickupData, RegionData, RoomData, Subreg
 can_cross_interior_gamma_access = Or(
     Has(ItemName.SpaceJump),
     can_spider_boost,
-    can_thorns,
+    can_thorns(90),
 )
 # Should maybe be between current simple and intermediate
 can_wall_jump_to_interior_gamma_access = And(
@@ -220,10 +220,7 @@ area_5_lobby_data = AreaData(
                         ExitData(
                             Door.Open,
                             Subregion("Chamber"),
-                            access_rule=Or(
-                                Has(ItemName.LightningArmor),
-                                can_damage_boost(DamageBoost.option_static),
-                            ),
+                            access_rule=can_thorns(110),
                         ),
                         ExitData(
                             Door.Open,
@@ -248,8 +245,7 @@ area_5_lobby_data = AreaData(
                             Subregion("Upper"),
                             access_rule=Or(
                                 # Through the thorns
-                                Has(ItemName.LightningArmor),
-                                can_damage_boost(DamageBoost.option_static),
+                                can_thorns(110),
                                 # Through the morph tunnel
                                 HasAll(ItemName.MorphBall, ItemName.ScrewAttack),
                                 # Through the pickup puzzle
@@ -456,8 +452,8 @@ area_5_lobby_data = AreaData(
                             Door.Open,
                             Subregion("Cave"),
                             access_rule=Or(
-                                can_power_bomb & can_thorns,
-                                Has(ItemName.Hatchling) & can_thorns,
+                                can_power_bomb & can_thorns(270),
+                                Has(ItemName.Hatchling) & can_thorns(270),
                                 Has(ItemName.Hatchling) & can_spider_boost,
                             ),
                         ),
@@ -475,17 +471,13 @@ area_5_lobby_data = AreaData(
                             Door.Open,
                             Subregion("Upper"),
                             access_rule=And(
-                                can_thorns,
+                                can_thorns(270),
                                 Has(ItemName.Hatchling) | can_power_bomb,
                             ),
                         ),
                         ExitData(
                             Door.Normal,
                             Lobby.TransportTowerIntE.subregion("Top"),
-                            access_rule=And(
-                                can_thorns,
-                                Has(ItemName.Hatchling) | can_power_bomb,
-                            ),
                         ),
                     ],
                     pickups=[
@@ -848,8 +840,7 @@ area_5_exterior_data = AreaData(
                                 And(
                                     can_climb_wall,
                                     Or(
-                                        Has(ItemName.LightningArmor),
-                                        can_damage_boost(DamageBoost.option_static),
+                                        can_thorns(320),  # To cross both ways
                                         can_spider_boost,
                                     ),
                                 ),
@@ -1049,7 +1040,8 @@ area_5_exterior_data = AreaData(
                     pickups=[
                         PickupData(
                             access_rule=Or(
-                                Has(ItemName.LightningArmor),
+                                can_thorns(1120) & Has(ItemName.MorphBall),
+                                can_thorns(560) & can_bomb_block,
                                 Has(ItemName.Hatchling) & can_bomb_block,
                             ),
                         )
@@ -1130,7 +1122,7 @@ area_5_exterior_data = AreaData(
                                 Or(
                                     Has(ItemName.SpaceJump),
                                     can_spider_boost,
-                                    can_thorns,
+                                    can_thorns(320),
                                 ),
                             ),
                         ),
@@ -1142,7 +1134,7 @@ area_5_exterior_data = AreaData(
                                 Or(
                                     Has(ItemName.SpaceJump),
                                     can_spider_boost,
-                                    can_thorns,
+                                    can_thorns(320),
                                 ),
                             ),
                         ),

@@ -75,7 +75,7 @@ can_escape_whimsical_waterwheels = CanEscape(
 )
 can_combat_hi_jump = combat_logic_normal(can_take_damage(150))
 
-can_escape_transport_access = CanEscape(Or(can_spider, can_shorter_shaft & can_thorns), Entryway.TransportAccess)
+can_escape_transport_access = CanEscape(Or(can_spider, can_shorter_shaft & can_thorns(110)), Entryway.TransportAccess)
 
 area_2_exterior_data = AreaData(
     area=Area.Area2Exterior,
@@ -184,7 +184,7 @@ area_2_exterior_data = AreaData(
                             Subregion("Alpha Ledge"),
                             access_rule=Or(
                                 can_fly_vertical,
-                                Has(ItemName.LightningArmor) & can_spider,
+                                can_thorns(315) & can_spider,
                             ),
                         ),
                         ExitData(
@@ -1573,7 +1573,7 @@ area_2_entryway_data = AreaData(
                     pickups=[
                         PickupData(
                             "Plants",
-                            access_rule=Has(ItemName.LightningArmor) & can_bomb_block,
+                            access_rule=can_thorns(350) & can_bomb_block,
                         ),
                         PickupData(
                             "Tunnel",
@@ -1676,7 +1676,7 @@ area_2_entryway_data = AreaData(
                     pickups=[
                         PickupData(
                             "Tutorial",
-                            access_rule=Has(ItemName.LightningArmor),
+                            access_rule=can_thorns(300),
                         ),
                     ],
                     events=[

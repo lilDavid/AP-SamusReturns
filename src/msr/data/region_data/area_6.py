@@ -11,7 +11,6 @@ from ...logic import (
     can_bomb_block_near_ceiling,
     can_climb_shaft,
     can_climb_wall,
-    can_damage_boost,
     can_fly_vertical,
     can_high_bomb_block,
     can_high_ledge,
@@ -29,7 +28,7 @@ from ...logic import (
     door_rules,
 )
 from ...logic.combat import can_combat_diggernaut, can_combat_omega, can_combat_zeta
-from ...options import IBJ, DamageBoost, MorphExtend, Movement, SuperJump, WallJump
+from ...options import IBJ, MorphExtend, Movement, SuperJump, WallJump
 from ..room_names import Area, Area6, Area7
 from ..room_names import Area5Lobby as Area5
 from . import AreaData, Door, ExitData, PickupData, RegionData, RoomData, Subregion
@@ -49,9 +48,9 @@ can_cross_swarm_square = Or(
     Has(ItemName.SpaceJump),
     can_spider,
     can_power_bomb,
-    can_ibj(IBJ.option_vertical) & can_thorns,
+    can_ibj(IBJ.option_vertical) & can_thorns(50),
 )
-can_traverse_poisonous_tunnel = And(can_bomb_block, Has(ItemName.LightningArmor) | can_spider)
+can_traverse_poisonous_tunnel = And(can_bomb_block, can_spider | can_thorns(290))
 
 can_escape_chozo_seal_e = CanEscape(
     Or(
@@ -108,7 +107,7 @@ area_6_data = AreaData(
                     pickups=[
                         PickupData(
                             access_rule=And(
-                                can_thorns,
+                                can_thorns(170),
                                 can_high_bomb_block,
                                 Has(ItemName.GrappleBeam),
                                 can_any_missile | can_power_bomb,
@@ -538,8 +537,8 @@ area_6_data = AreaData(
                                 Has(ItemName.GrappleBeam),
                                 can_almost_high_ledge,
                                 Or(
-                                    HasAny(ItemName.SpaceJump, ItemName.SpiderBall, ItemName.LightningArmor),
-                                    can_damage_boost(DamageBoost.option_static),
+                                    HasAny(ItemName.SpaceJump, ItemName.SpiderBall),
+                                    can_thorns(50),
                                 ),
                             ),
                         ),

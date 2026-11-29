@@ -577,7 +577,7 @@ area_4_caves_data = AreaData(
                     ],
                     pickups=[
                         PickupData(
-                            access_rule=Has(ItemName.MorphBall) & can_fleech_swarm,
+                            access_rule=Has(ItemName.MorphBall) & can_fleech_swarm(340),
                         )
                     ],
                 )

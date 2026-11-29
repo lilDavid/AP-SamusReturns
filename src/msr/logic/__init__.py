@@ -229,12 +229,15 @@ class HasEnergy(Rule["SamusReturnsWorld"], game=GAME_NAME):
         return Has(ItemName.EnergyTank, count=e_tanks).resolve(world)
 
 
-def can_take_damage(energy: int):
+def can_take_damage(energy: int, no_gravity: bool = False):
     if energy <= 0:
         return True_()
 
     energy_1_suit = math.ceil(energy * DAMAGE_REDUCTION[1])
     energy_2_suits = math.ceil(energy * DAMAGE_REDUCTION[2])
+
+    if no_gravity:
+        return Or(Has(ItemName.VariaSuit) & HasEnergy(energy_1_suit), HasEnergy(energy))
 
     return Or(
         HasGroupUnique("Suits", 2) & HasEnergy(energy_2_suits),
@@ -246,13 +249,14 @@ def can_take_damage(energy: int):
 @dataclass
 class CanDamageRun(Rule["SamusReturnsWorld"], game=GAME_NAME):
     energy: int
+    no_gravity: bool = False
 
     def get_rule(self, level: int):
         if level == DamageRuns.option_disable:
             return False_()
         return And(
             Trick(DamageRuns, level),
-            can_take_damage(int(self.energy * DamageRuns.MULTIPLIERS[level - 1])),
+            can_take_damage(int(self.energy * DamageRuns.MULTIPLIERS[level - 1]), no_gravity=self.no_gravity),
         )
 
     @override
@@ -279,8 +283,10 @@ def can_thorns(damage: int):
     return Has(ItemName.LightningArmor) | CanDamageRun(damage)
 
 
-# Fleech swarms deactivate if you have Gravity Suit
-can_fleech_swarm = HasAny(ItemName.LightningArmor, ItemName.GravitySuit)
+def can_fleech_swarm(damage: int):
+    # Fleech swarms deactivate if you have Gravity Suit
+    return Or(Has(ItemName.LightningArmor), Has(ItemName.GravitySuit), CanDamageRun(damage, no_gravity=True))
+
 
 door_rules = {
     Door.Open: True_(),

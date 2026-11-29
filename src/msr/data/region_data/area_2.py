@@ -63,7 +63,7 @@ can_escape_transport_dam_exterior_west = CanEscape(
 can_escape_wave_to_varia = CanEscape(can_beam_block_through_tunnel, Interior.WallfireCorridor)
 can_escape_interior_teleporter = CanEscape(can_short_shaft, Interior.InteriorTeleporter)
 can_escape_hi_jump_access = CanEscape(can_almost_higher_ledge, Interior.HighJumpBootsAccess)
-can_escape_fleech_fire_containment = CanEscape(can_fleech_swarm & can_climb_shaft, Interior.FleechFireContainment)
+can_escape_fleech_fire_containment = CanEscape(can_climb_shaft, Interior.FleechFireContainment)
 can_escape_interior_gamma_arena_to_intersection_terminal = CanEscape(
     And(can_any_missile, can_bomb_block, can_spider),
     f"{Interior.InteriorIntersection} bottom",
@@ -1277,7 +1277,7 @@ area_2_interior_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Subregion("Lower"),
-                            access_rule=can_escape_fleech_fire_containment,
+                            access_rule=can_fleech_swarm(220) & can_escape_fleech_fire_containment,
                         ),
                     ],
                 ),
@@ -1764,7 +1764,7 @@ area_2_entryway_data = AreaData(
                     ],
                     pickups=[
                         PickupData(
-                            access_rule=can_fleech_swarm,
+                            access_rule=can_fleech_swarm(150),
                         ),
                     ],
                 )

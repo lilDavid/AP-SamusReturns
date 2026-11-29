@@ -560,7 +560,7 @@ area_5_lobby_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Subregion("Upper"),
-                            access_rule=can_fleech_swarm,
+                            access_rule=can_fleech_swarm(200),
                         ),
                     ],
                 ),
@@ -570,7 +570,7 @@ area_5_lobby_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Subregion("Lower"),
-                            access_rule=can_fleech_swarm,
+                            access_rule=can_fleech_swarm(80),
                         ),
                         ExitData(
                             Door.MorphTunnel,

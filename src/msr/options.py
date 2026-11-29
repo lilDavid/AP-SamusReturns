@@ -66,7 +66,10 @@ class LogicTrick(Choice):
 
 
 class CombatLogic(Choice):
-    # TODO: docstring
+    """
+    When enabled, logic includes energy tanks as requirements for combat throughout the game.
+    """
+
     display_name = "Combat Logic"
     option_normal = 1
     option_minimal = 2  # Ammo logic only

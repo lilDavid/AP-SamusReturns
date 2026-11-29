@@ -6,7 +6,7 @@ import importlib.metadata
 import json
 import shutil
 from collections import Counter, defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 from zipfile import ZipFile
@@ -72,7 +72,7 @@ def get_title_id(rom_path: str | Path):
         return parsed_rom.get_title_id()
 
 
-def create_resource(resources: Sequence[tuple[str, int]]):
+def create_resource(*resources: tuple[str, int]) -> list[dict[str, str | int]]:
     return [{"item_id": item_id, "quantity": quantity} for item_id, quantity in resources]
 
 
@@ -284,7 +284,7 @@ class SamusReturnsPatch(APAutoPatchInterface):
 
             pickup = location_table[location.name].to_pickup()
             pickup["model"] = [self.get_pickup_model(world, item)]
-            pickup["resources"] = [create_resource([(ItemId.NOTHING, 1)])]
+            pickup["resources"] = [create_resource((ItemId.NOTHING, 1))]
             if item.player == world.player:
                 item_data = item_data_table[item.name]
                 pickup["caption"] = f"{item.name} acquired."
@@ -404,15 +404,15 @@ class SamusReturnsPatch(APAutoPatchInterface):
             case OtherItemData(_, ItemId.DNA):
                 self.placed_dna += 1
                 item_id = ItemId(RANDO_DNA_TEMPLATE + str(self.placed_dna))
-                return [create_resource([(item_id, 1)])]
+                return [create_resource((item_id, 1))]
             case TankData(_, item_id):
-                return [create_resource([(item_id, world.ammo_amounts[item])])]
+                return [create_resource((item_id, world.ammo_amounts[item]))]
             case UniqueItemData(_, item_id) | OtherItemData(_, item_id):
                 ammo_id = launcher_to_ammo.get(item)
                 if ammo_id is None:
-                    return [create_resource([(item_id, 1)])]
+                    return [create_resource((item_id, 1))]
                 else:  # noqa: RET505
-                    return [create_resource([(item_id, 1), (ammo_id, world.ammo_amounts[item])])]
+                    return [create_resource((item_id, 1), (ammo_id, world.ammo_amounts[item]))]
 
     @staticmethod
     @functools.cache

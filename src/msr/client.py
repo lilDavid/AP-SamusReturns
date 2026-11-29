@@ -593,7 +593,7 @@ class SamusReturnsContext(BaseContext):
 
         self.game_state.received_item_index = None
         message = lua_convert(msg, wrap_strings=True)
-        item_code = get_lua_for_item([create_resource(items)], '""')
+        item_code = get_lua_for_item([create_resource(*items)], '""')
         await self.connector.run_lua(f"RL.ReceivePickup({message}, '{item_code}', {index})")
 
     async def give_item_if_not_owned(self, current_inventory: Counter[str], network_item: NetworkItem):

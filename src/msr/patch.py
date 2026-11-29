@@ -29,7 +29,6 @@ from .items import (
     get_ammo_id,
     item_data_table,
     launcher_to_ammo,
-    reserve_tanks,
 )
 from .locations import location_table
 from .options import ApItemModels, PickupModels
@@ -319,12 +318,8 @@ class SamusReturnsPatch(APAutoPatchInterface):
         spoiler: defaultdict[str, list[str]] = defaultdict(list)
 
         spoiler_items = set(world.spoiler.keys())
-        if not world.options.shuffle_reserve_tanks.value:
-            spoiler_items.difference_update(reserve_tanks)
-        spoiler_items.discard(ItemName.MissileLauncher)
-
         for item in sorted(
-            (item.name for item in world.multiworld.precollected_items[world.player] if item in spoiler_items),
+            (item.name for item in world.multiworld.precollected_items[world.player] if item.name in spoiler_items),
             key=lambda item: item_data_table[item].ap_id,
         ):
             spoiler[item].append("Starting equipment")

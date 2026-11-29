@@ -1,4 +1,4 @@
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import ClassVar, cast
 
@@ -191,7 +191,7 @@ class SamusReturnsWorld(World):
         spoiler_items = {*major_items.keys(), *reserve_tanks.keys(), ItemName.MetroidDna}
 
         for world in world_lookup.values():
-            world.spoiler = defaultdict(list)
+            world.spoiler = {item: [] for item in spoiler_items}
         for sphere in multiworld.get_sendable_spheres():
             for location in sphere:
                 assert location.item is not None

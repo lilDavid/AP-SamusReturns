@@ -318,6 +318,7 @@ class SamusReturnsPatch(APAutoPatchInterface):
         spoiler: defaultdict[str, list[str]] = defaultdict(list)
 
         spoiler_items = set(world.spoiler.keys())
+        spoiler_items.discard(ItemName.MissileLauncher)
         for item in sorted(
             (item.name for item in world.multiworld.precollected_items[world.player] if item.name in spoiler_items),
             key=lambda item: item_data_table[item].ap_id,

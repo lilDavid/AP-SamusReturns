@@ -731,6 +731,8 @@ class SamusReturnsContext(BaseContext):
             return
 
         new_hints = self.game_state.hints_seen.difference(self.hints_seen)
+        if not new_hints:
+            return
         await self.send_msgs(
             [
                 *(

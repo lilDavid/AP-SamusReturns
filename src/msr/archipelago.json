@@ -1,8 +1,11 @@
 {
     "game": "Metroid: Samus Returns",
-    "authors": [
-        "lil David"
-    ],
-    "world_version": "0.3.2",
-    "minimum_ap_version": "0.6.7"
+    "authors": [ "lil David" ],
+    "world_version": "0.4.0",
+    "minimum_ap_version": "0.6.7",
+    "flags": [ "supports_deathlink" ],
+    "license": "GPL-3.0",
+    "ai_disclosure": "none",
+    "repo_url": "https://github.com/lilDavid/AP-SamusReturns",
+    "tracker": "https://github.com/LuigiXRules/Metroid-Samus-Returns-Poptracker-Pack"
 }

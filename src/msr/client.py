@@ -147,6 +147,7 @@ class SamusReturnsState:
     hints_seen: frozenset[str] = frozenset()
     game_beaten: bool = False
     last_death: float = 0
+    killing_player: bool = False
 
     def is_in_game(self):
         return self.scenario is not None
@@ -507,6 +508,8 @@ class SamusReturnsContext(BaseContext):
                                 self.game_state.hints_seen = self.game_state.hints_seen.union((value,))
                             case "player_death":
                                 self.game_state.last_death = time.time()
+                            case "killing_player":
+                                self.game_state.killing_player = value == "true"
                             case "game_beaten":
                                 self.game_state.game_beaten = True
                             case _:
@@ -757,13 +760,9 @@ class SamusReturnsContext(BaseContext):
             return
 
         if self.last_death >= self.game_state.last_death:
-            if self.killing_player:
-                await self.run_lua("""
-                    if Game.GetPlayer() ~= nil and not Game.GetPlayer().INPUT.bInputIgnored then
-                        Game.KillPlayer()
-                    end
-                """)
-                await asyncio.sleep(BACKOFF_SHORT)  # Reduce spam
+            if self.killing_player and not self.game_state.killing_player:
+                await self.run_lua("RL.KillPlayer()")
+                self.game_state.killing_player = True
             return
 
         self.last_death = self.game_state.last_death
@@ -840,6 +839,7 @@ def verify_patch(patch_file: str | None) -> SamusReturnsPatch | None:
     patch = SamusReturnsPatch(patch_file)
     patch.read()
     return patch
+
 
 def patch_game(ctx: SamusReturnsContext, patcher: SamusReturnsPatch, target: Path):
     def update_status(progress: float, message: str):

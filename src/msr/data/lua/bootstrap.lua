@@ -41,7 +41,7 @@ function RL.ReceivePickup(msg, code, index)
         return
     end
 
-    RL.PendingPickup = {msg = msg, code = assert(loadstring(code))}
+    RL.PendingPickup = { msg = msg, code = assert(loadstring(code)) }
     Game.AddSF(0, RL.GivePendingPickup, "")
 end
 
@@ -67,6 +67,25 @@ end
 
 function RL.SendGameBeaten()
     RL.SendNewGameState("game_beaten:")
+end
+
+function RL.KillPlayer()
+    if RL.KillingPlayer then return end
+    Game.AddSF(0, RL.TryKillPlayer, "")
+end
+
+function RL.TryKillPlayer()
+    if Game.GetPlayer() ~= nil and not Game.GetPlayer().INPUT.bInputIgnored then
+        Game.KillPlayer()
+        RL.KillingPlayer = false
+    else
+        Game.AddSF(0.5, RL.TryKillPlayer, "")
+    end
+    RL.SendKillingPlayer()
+end
+
+function RL.SendKillingPlayer()
+    RL.SendNewGameState(string.format("killing_player:%s", tostring(RL.KillingPlayer or false)))
 end
 
 function RL.GetGameStateAndSend()
@@ -101,4 +120,6 @@ function RL.UpdateRDVClient(new_scenario)
     if Init.bBeatenSinceLastReboot then
         RL.SendGameBeaten()
     end
+
+    RL.SendKillingPlayer()
 end

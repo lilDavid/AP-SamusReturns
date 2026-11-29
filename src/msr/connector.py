@@ -139,14 +139,6 @@ class SamusReturnsConnector:
                 )
         return packet, data
 
-    async def receive_msgs(self):
-        if self.streams is None:
-            raise SRConnectorError("Not connected")
-
-        reader = self.streams[0]
-        while reader == self.streams[0]:
-            yield await self.read_msg()
-
     async def run_lua(self, code: str | bytes):
         if isinstance(code, str):
             code_bytes = code.encode()

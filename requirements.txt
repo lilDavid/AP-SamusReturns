@@ -1,1 +1,2 @@
 open-samus-returns-rando==3.6.2
+jsonschema>=4.0.0

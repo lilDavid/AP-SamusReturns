@@ -28,7 +28,6 @@ from .items import (
     UniqueItemData,
     get_ammo_id,
     item_data_table,
-    launcher_to_ammo,
 )
 from .locations import location_table
 from .options import ApItemModels, PickupModels
@@ -284,12 +283,13 @@ class SamusReturnsPatch(APAutoPatchInterface):
 
             pickup = location_table[location.name].to_pickup()
             pickup["model"] = [self.get_pickup_model(world, item)]
-            pickup["resources"] = [create_resource((ItemId.NOTHING, 1))]
             if item.player == world.player:
                 item_data = item_data_table[item.name]
+                pickup["resources"] = self.create_resources(world, item.name, remote=True)
                 pickup["caption"] = f"{item.name} acquired."
                 pickup["sound"] = item_data.pickup_sound()
             else:
+                pickup["resources"] = [create_resource((ItemId.NOTHING, 1))]
                 pickup["caption"] = f"{format_remote_pickup(world.multiworld, item)} acquired."
                 pickup["sound"] = PickupSound.TANK
             pickups.append(pickup)
@@ -397,9 +397,12 @@ class SamusReturnsPatch(APAutoPatchInterface):
                     return ItemModel.OffworldGeneric
                 return ItemModel.ItemSphere
 
-    # Currently unused since items are completely remote
-    def create_resources(self, world: SamusReturnsWorld, item: ItemName):
+    def create_resources(
+        self, world: SamusReturnsWorld, item: str, remote: bool = False
+    ) -> list[list[dict[str, str | int]]]:
         data = item_data_table[item]
+        if remote:
+            return [create_resource((data.item_id, 0))]
         match data:
             case OtherItemData(_, ItemId.DNA):
                 self.placed_dna += 1
@@ -408,7 +411,7 @@ class SamusReturnsPatch(APAutoPatchInterface):
             case TankData(_, item_id):
                 return [create_resource((item_id, world.ammo_amounts[item]))]
             case UniqueItemData(_, item_id) | OtherItemData(_, item_id):
-                ammo_id = launcher_to_ammo.get(item)
+                ammo_id = get_ammo_id(item)
                 if ammo_id is None:
                     return [create_resource((item_id, 1))]
                 else:  # noqa: RET505

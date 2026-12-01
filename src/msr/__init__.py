@@ -19,7 +19,9 @@ from .items import (
     item_data_table,
     item_groups,
     major_items,
+    progressive_items,
     reserve_tanks,
+    unique_items,
 )
 from .locations import location_groups, location_table
 from .options import LocalDna, MetroidDnaAvailable, MetroidDnaRequired, SamusReturnsOptions, msr_option_groups
@@ -124,6 +126,10 @@ class SamusReturnsWorld(World):
         major_item_pool.update(major_items.keys())
         if self.options.shuffle_reserve_tanks:
             major_item_pool.update(reserve_tanks.keys())
+        if self.options.progressive_suits.value:
+            major_item_pool[ItemName.VariaSuit] = 0
+            major_item_pool[ItemName.GravitySuit] = 0
+            major_item_pool[ItemName.ProgressiveSuit] = 2
 
         local_dna_count = get_local_dna_count(self)
         major_item_pool[ItemName.MetroidDna] = self.options.dna_available.value - local_dna_count
@@ -188,7 +194,7 @@ class SamusReturnsWorld(World):
             for player, world in multiworld.worlds.items()
             if world.game == cls.game
         }
-        spoiler_items = {*major_items.keys(), *reserve_tanks.keys(), ItemName.MetroidDna}
+        spoiler_items = {*unique_items.keys(), *progressive_items.keys(), ItemName.MetroidDna}
 
         for world in world_lookup.values():
             world.spoiler = {item: [] for item in spoiler_items}
@@ -278,6 +284,17 @@ class SamusReturnsWorld(World):
             return None
         if item_name == ItemName.MetroidDnaLocal:
             return ItemName.MetroidDna
+
+        progressive_item = progressive_items.get(item_name)  # pyright: ignore[reportArgumentType]
+        if progressive_item is not None:
+            if remove:
+                for item_name in reversed(progressive_item.sequence):
+                    if state.has(item_name, self.player):
+                        return item_name
+            else:
+                for item_name in progressive_item.sequence:
+                    if not state.has(item_name, self.player):
+                        return item_name
         return item_name
 
     def visualize_regions(self):

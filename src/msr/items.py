@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from enum import StrEnum
 from typing import NamedTuple
 
@@ -32,6 +33,7 @@ class ItemName(StrEnum):
 
     VariaSuit = "Varia Suit"
     GravitySuit = "Gravity Suit"
+    ProgressiveSuit = "Progressive Suit"
 
     GrappleBeam = "Grapple Beam"
     HighJumpBoots = "High Jump Boots"
@@ -90,6 +92,17 @@ class UniqueItemData(NamedTuple):
         return PickupSound.ITEM
 
 
+class ProgressiveItemData(NamedTuple):
+    ap_id: int
+    sequence: Sequence[ItemName]
+
+    def classification(self):
+        return ItemClassification.progression | ItemClassification.useful
+
+    def pickup_sound(self):
+        return PickupSound.ITEM
+
+
 class OtherItemData(NamedTuple):
     ap_id: int
     item_id: ItemId
@@ -104,7 +117,8 @@ class OtherItemData(NamedTuple):
         return self.sound
 
 
-ItemData = TankData | UniqueItemData | OtherItemData
+InventoryItemData = TankData | UniqueItemData | OtherItemData
+ItemData = InventoryItemData | ProgressiveItemData
 
 
 tanks = {
@@ -151,6 +165,10 @@ reserve_tanks = {
     ItemName.AeionReserve: UniqueItemData(73, ItemId.AEION_RESERVE_TANK, ItemModel.AeionReserve, is_progression=False),
 }
 
+progressive_items = {
+    ItemName.ProgressiveSuit: ProgressiveItemData(81, (ItemName.VariaSuit, ItemName.GravitySuit)),
+}
+
 other_items: dict[ItemName, OtherItemData] = {
     ItemName.MetroidDna: OtherItemData(
         91, ItemId.DNA, ItemModel.Dna, ItemClassification.progression_skip_balancing, sound=PickupSound.AEION
@@ -160,14 +178,22 @@ other_items: dict[ItemName, OtherItemData] = {
     ),
 }
 
-unique_items: dict[str, ItemData] = {
+unique_items: dict[str, UniqueItemData] = {
     **major_items,
     **reserve_tanks,
+}
+
+inventory_items: dict[str, InventoryItemData] = {
+    **tanks,
+    **major_items,
+    **reserve_tanks,
+    **other_items,
 }
 
 item_data_table: dict[str, ItemData] = {
     **tanks,
     **major_items,
+    **progressive_items,
     **reserve_tanks,
     **other_items,
 }
@@ -188,7 +214,7 @@ def get_ammo_id(launcher: str):
     ammo_item = launcher_to_ammo.get(launcher)
     if ammo_item is None:
         return None
-    return item_data_table[ammo_item].item_id
+    return tanks[ammo_item].item_id
 
 
 BASE_ENERGY = 99
@@ -216,9 +242,9 @@ def item_group(*items: ItemName):
 
 
 item_groups = {
-    "Major Items": {item.value for item in major_items.keys()},
-    "Reserve Tanks": {item.value for item in reserve_tanks.keys()},
-    "Tanks": {item.value for item in tanks.keys()},
+    "Major Items": item_group(*major_items.keys(), *progressive_items.keys()),
+    "Reserve Tanks": item_group(*reserve_tanks.keys()),
+    "Tanks": item_group(*tanks.keys()),
     "Missile Launchers": item_group(
         ItemName.MissileLauncher,
         ItemName.SuperMissile,
@@ -233,6 +259,7 @@ item_groups = {
     "Suits": item_group(
         ItemName.VariaSuit,
         ItemName.GravitySuit,
+        ItemName.ProgressiveSuit,
     ),
     "Aeion Abilities": item_group(
         ItemName.ScanPulse,
@@ -263,12 +290,14 @@ item_groups = {
         ItemName.HighJumpBoots,
         ItemName.SpaceJump,
         ItemName.GravitySuit,
+        ItemName.ProgressiveSuit,
         ItemName.PhaseDrift,
     ),
     "Life Support Upgrades": item_group(
         ItemName.EnergyTank,
         ItemName.VariaSuit,
         ItemName.GravitySuit,
+        ItemName.ProgressiveSuit,
         ItemName.LightningArmor,
     ),
 }

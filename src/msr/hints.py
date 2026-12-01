@@ -9,7 +9,7 @@ from BaseClasses import Item, Location, LocationProgressType
 
 from .data.internal_names import AreaId
 from .data.room_names import Area6, Area8
-from .items import ItemName, major_items
+from .items import ItemName, major_items, progressive_items
 
 if TYPE_CHECKING:
     from . import SamusReturnsWorld
@@ -93,7 +93,8 @@ def create_hints(world: SamusReturnsWorld):
 
     locations = get_hintable_locations(world.get_locations())
     always_hint_locations = get_hintable_locations(world.get_location(loc) for loc in ALWAYS_HINTS)
-    item_locations = get_hintable_locations(world.multiworld.find_items_in_locations(major_items.keys(), world.player))
+    hintable_items: set[str] = {*major_items.keys(), *progressive_items.keys()}
+    item_locations = get_hintable_locations(world.multiworld.find_items_in_locations(hintable_items, world.player))
     if ItemName.MetroidDna in world.options.start_hints.value:
         dna_statue_count = 0
         dna_groups = []

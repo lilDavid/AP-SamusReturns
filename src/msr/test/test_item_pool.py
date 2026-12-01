@@ -1,6 +1,7 @@
 from collections import Counter
 
 from ..items import ItemName
+from ..options import SamusReturnsOptions
 from . import SamusReturnsTestBase
 
 VANILLA_ITEMS: Counter[str] = Counter(
@@ -62,3 +63,20 @@ class TestVanilla(SamusReturnsTestBase):
                 msg.append(f"Missing items: {{{pairs}}}")
             self.fail(self._formatMessage("\n".join(msg), "item_pool != vanilla_item_pool"))
         self.assertDictEqual(item_pool, vanilla_item_pool)
+
+
+class TestProgressive(SamusReturnsTestBase):
+    options = {  # noqa: RUF012
+        field: True for field in SamusReturnsOptions.type_hints.keys() if field.startswith("progressive")
+    }
+
+    def test_all_progressive_sets(self):
+        if not self.constructed:
+            return
+
+        item_pool = self.get_item_pool()
+
+        with self.subTest("Progressive Suits"):
+            self.assertEqual(item_pool[ItemName.ProgressiveSuit], 2, "Progressive Suits in item pool")
+            self.assertEqual(item_pool[ItemName.VariaSuit], 0, "Varia Suit in item pool")
+            self.assertEqual(item_pool[ItemName.GravitySuit], 0, "Gravity Suit in item pool")

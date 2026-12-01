@@ -5,6 +5,7 @@ import hashlib
 import importlib.metadata
 import json
 import shutil
+import warnings
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from pathlib import Path
@@ -24,9 +25,11 @@ from .items import (
     BASE_ENERGY,
     ItemName,
     OtherItemData,
+    ProgressiveItemData,
     TankData,
     UniqueItemData,
     get_ammo_id,
+    inventory_items,
     item_data_table,
 )
 from .locations import location_table
@@ -258,19 +261,32 @@ class SamusReturnsPatch(APAutoPatchInterface):
             if item.name == ItemName.MetroidDna:
                 self.required_dna -= 1
                 continue
-            item_data = item_data_table[item.name]
-            match item_data:
-                case TankData(_, item_id):
-                    if item_id == ItemId.ENERGY_TANKS:
-                        starting_items[ItemId.ENERGY_TANKS] += 1
-                    else:
-                        starting_items[item_id] += world.ammo_amounts[item.name]
-                case UniqueItemData(_, item_id) | OtherItemData(_, item_id):
-                    starting_items[item_id] += 1
-                    ammo_id = get_ammo_id(item.name)
-                    if ammo_id is not None:
-                        starting_items[ammo_id] += world.ammo_amounts[item.name]
+            match item_data_table[item.name]:
+                case ProgressiveItemData(_, sequence):
+                    for subitem in sequence:
+                        item_data = inventory_items[subitem]
+                        if starting_items[item_data.item_id] == 0:
+                            self._add_starting_item(world, starting_items, subitem)
+                            break
+                case _:
+                    self._add_starting_item(world, starting_items, item.name)
         return starting_items
+
+    def _add_starting_item(self, world: SamusReturnsWorld, starting_items: Counter[ItemId], item: str):
+        item_data = inventory_items[item]
+        match item_data:
+            case TankData(_, item_id):
+                if item_id == ItemId.ENERGY_TANKS:
+                    starting_items[ItemId.ENERGY_TANKS] += 1
+                else:
+                    starting_items[item_id] += world.ammo_amounts[item]
+            case UniqueItemData(_, item_id) | OtherItemData(_, item_id):
+                starting_items[item_id] += 1
+                ammo_id = get_ammo_id(item)
+                if ammo_id is not None:
+                    starting_items[ammo_id] += world.ammo_amounts[item]
+            case data:
+                raise TypeError(data)
 
     def create_pickups(self, world: SamusReturnsWorld):
         self.placed_dna = 0
@@ -282,7 +298,7 @@ class SamusReturnsPatch(APAutoPatchInterface):
             item = location.item
 
             pickup = location_table[location.name].to_pickup()
-            pickup["model"] = [self.get_pickup_model(world, item)]
+            pickup["model"] = self.get_pickup_model(world, item)
             if item.player == world.player:
                 item_data = item_data_table[item.name]
                 pickup["resources"] = self.create_resources(world, item.name, remote=True)
@@ -319,13 +335,20 @@ class SamusReturnsPatch(APAutoPatchInterface):
 
         spoiler_items = set(world.spoiler.keys())
         spoiler_items.discard(ItemName.MissileLauncher)
-        for item in sorted(
-            (item.name for item in world.multiworld.precollected_items[world.player] if item.name in spoiler_items),
-            key=lambda item: item_data_table[item].ap_id,
-        ):
+        precollected_items = Counter(
+            item.name for item in world.multiworld.precollected_items[world.player] if item.name in spoiler_items
+        )
+        for item, count in sorted(precollected_items.items(), key=lambda p: item_data_table[p[0]].ap_id):
             spoiler[item].append("Starting equipment")
-            # Assumes majors are unique, need to change when progressive items added
-            spoiler_items.discard(item)
+            match item_data_table[item]:
+                case UniqueItemData():
+                    max_count = 1
+                case ProgressiveItemData(_, sequence):
+                    max_count = len(sequence)
+                case _:
+                    continue
+            if count > max_count:
+                spoiler_items.discard(item)
 
         for item, locations in world.spoiler.items():
             if item not in spoiler_items:
@@ -351,7 +374,7 @@ class SamusReturnsPatch(APAutoPatchInterface):
         item_data = item_data_table[ItemName(item.name)]
         if item.name in (ItemName.EnergyTank, ItemName.AeionTank):
             return f"an {item.name}"
-        if type(item_data) is TankData:
+        if type(item_data) is TankData or type(item_data) is ProgressiveItemData:
             return f"a {item.name}"
         if type(item_data) is UniqueItemData:
             return f"the {item.name}"
@@ -368,53 +391,71 @@ class SamusReturnsPatch(APAutoPatchInterface):
         return format_remote_pickup(world.multiworld, location)
 
     @staticmethod
-    def get_pickup_model(world: SamusReturnsWorld, item: Item):
+    def get_pickup_model(world: SamusReturnsWorld, item: Item) -> list[ItemModel]:
         # Try to display a Metroid item
         match world.options.pickup_models.value:
             case PickupModels.option_hidden:
-                return ItemModel.ItemSphere
+                return [ItemModel.ItemSphere]
 
             case PickupModels.option_local if item.player == world.player:
-                return item_data_table[item.name].model
+                return SamusReturnsPatch.get_model_for_item(item.name)
 
             case PickupModels.option_native | PickupModels.option_full if item.game == GAME_NAME:
-                return item_data_table[item.name].model
+                return SamusReturnsPatch.get_model_for_item(item.name)
 
             case PickupModels.option_full:
                 game_lookup = REMOTE_ITEM_MAPPING.get(item.game)
                 if game_lookup is not None:
                     model = game_lookup.get(item.name)
                     if model is not None:
-                        return model
+                        return [model]
 
         # Display an AP item
         match world.options.ap_item_models.value:
             case ApItemModels.option_generic:
-                return ItemModel.OffworldGeneric
+                return [ItemModel.OffworldGeneric]
 
             case ApItemModels.option_progression:
                 if item.advancement or item.trap:
-                    return ItemModel.OffworldGeneric
-                return ItemModel.ItemSphere
+                    return [ItemModel.OffworldGeneric]
+                return [ItemModel.ItemSphere]
+
+        assert item.location is not None
+        warning_location = world.multiworld.get_name_string_for_object(item.location)
+        warnings.warn(f"could not find model for item at {warning_location}", stacklevel=2)
+        return [ItemModel.OffworldGeneric]
+
+    @staticmethod
+    def get_model_for_item(name: str) -> list[ItemModel]:
+        data = item_data_table[name]
+        if isinstance(data, ProgressiveItemData):
+            return [inventory_items[item].model for item in data.sequence]
+        return [data.model]
 
     def create_resources(
         self, world: SamusReturnsWorld, item: str, remote: bool = False
     ) -> list[list[dict[str, str | int]]]:
         data = item_data_table[item]
+        if isinstance(data, ProgressiveItemData):
+            return [self._create_resource(world, subitem, remote) for subitem in data.sequence]
+        return [self._create_resource(world, item, remote)]
+
+    def _create_resource(self, world: SamusReturnsWorld, item: str, remote: bool = False) -> list[dict[str, str | int]]:
+        data = inventory_items[item]
         count = 0 if remote else 1
         match data:
             case OtherItemData(_, ItemId.DNA):
                 self.placed_dna += 1
                 item_id = ItemId(RANDO_DNA_TEMPLATE + str(self.placed_dna))
-                return [create_resource((item_id, count))]
+                return create_resource((item_id, count))
             case TankData(_, item_id):
-                return [create_resource((item_id, count * world.ammo_amounts[item]))]
+                return create_resource((item_id, count * world.ammo_amounts[item]))
             case UniqueItemData(_, item_id) | OtherItemData(_, item_id):
                 ammo_id = get_ammo_id(item)
                 if ammo_id is None or count == 0:
-                    return [create_resource((item_id, count))]
+                    return create_resource((item_id, count))
                 else:  # noqa: RET505
-                    return [create_resource((item_id, 1), (ammo_id, world.ammo_amounts[item]))]
+                    return create_resource((item_id, 1), (ammo_id, world.ammo_amounts[item]))
 
     @staticmethod
     @functools.cache

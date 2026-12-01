@@ -28,7 +28,19 @@ from .connector import (
 )
 from .data import GAME_NAME
 from .data.internal_names import AreaId, ItemId
-from .items import ItemName, default_ammo_amounts, get_ammo_id, item_data_table, launcher_to_ammo, tanks, unique_items
+from .items import (
+    ItemName,
+    ProgressiveItemData,
+    UniqueItemData,
+    default_ammo_amounts,
+    get_ammo_id,
+    inventory_items,
+    item_data_table,
+    launcher_to_ammo,
+    progressive_items,
+    tanks,
+    unique_items,
+)
 from .locations import location_table
 from .patch import SamusReturnsPatch, create_resource
 from .settings import SamusReturnsSettings, TargetSystem
@@ -153,7 +165,7 @@ class SamusReturnsState:
         return self.scenario is not None
 
 
-INVENTORY_ITEM_MAPPING: dict[str, str] = {data.item_id: name for name, data in item_data_table.items()}
+INVENTORY_ITEM_MAPPING: dict[str, str] = {data.item_id: name for name, data in inventory_items.items()}
 
 AREA_TO_DNA: dict[AreaId | None, ItemId] = {
     AreaId.SURFACE_EAST: ItemId.DNA_1,
@@ -586,12 +598,14 @@ class SamusReturnsContext(BaseContext):
 
         # Uniques and E-tanks
         # (E-tanks can't be received in bulk, so may as well have fun and mix them into the majors)
+        item_counts: Counter[str] = Counter()
         energy_capacity = 99
         dna_counted = Counter()
         for network_item in self.items_received:
             item = self.item_names.lookup_in_slot(network_item.item)
-            if item in unique_items:
-                if await self.give_item_if_not_owned(current_inventory, network_item):
+            if item in unique_items or item in progressive_items:
+                item_counts[item] += 1
+                if await self.give_item_if_not_owned(current_inventory, network_item, item_counts[item]):
                     return
             if item == ItemName.EnergyTank:
                 energy_capacity += self.ammo_amounts[ItemName.EnergyTank]
@@ -627,17 +641,27 @@ class SamusReturnsContext(BaseContext):
         item_code = get_lua_for_item([create_resource(*items)], f'"{area or ""}"')
         await self.connector.run_lua(f"RL.ReceivePickup({message}, '{item_code}', {index})")
 
-    async def give_item_if_not_owned(self, current_inventory: Counter[str], network_item: NetworkItem):
+    async def give_item_if_not_owned(self, current_inventory: Counter[str], network_item: NetworkItem, count: int = 1):
         received_item_index = self.game_state.received_item_index
         if received_item_index is None:
             return False
 
         item_name = self.item_names.lookup_in_game(network_item.item, GAME_NAME)
-        if current_inventory[item_name] > 0:
-            return False
+        match item_data_table[item_name]:
+            case UniqueItemData():
+                if current_inventory[item_name] > 0:
+                    return False
+            case ProgressiveItemData(_, sequence):
+                if count > len(sequence):
+                    return False
+                subitem = sequence[count - 1]
+                if current_inventory[subitem] > 0:
+                    return False
+                item_name = subitem
+            case _:
+                raise KeyError(item_name)
 
-        item_data = item_data_table[item_name]
-        resources = [(item_data.item_id, 1)]
+        resources = [(unique_items[item_name].item_id, 1)]
         current_inventory[item_name] = 1
         ammo_id = get_ammo_id(item_name)
         if ammo_id is not None:

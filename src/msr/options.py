@@ -45,6 +45,12 @@ class LocalDna(Range):
     default = 0
 
 
+class ProgressiveSuits(Toggle):
+    """
+    Replace the Varia Suit and Gravity Suit with Progressive Suit items.
+    """
+
+
 class ReserveTankShuffle(Toggle):
     """
     Include the Energy, Missile, and Aeion Reserve Tanks in the item pool.
@@ -259,6 +265,7 @@ msr_option_groups = [
         "Item Pool",
         [
             LocalDna,
+            ProgressiveSuits,
             ReserveTankShuffle,
             ScanPulseStart,
         ],
@@ -311,6 +318,7 @@ class SamusReturnsOptions(PerGameCommonOptions):
 
     # Item pool
     local_dna: LocalDna
+    progressive_suits: ProgressiveSuits
     shuffle_reserve_tanks: ReserveTankShuffle
     starting_scan_pulse: ScanPulseStart
 

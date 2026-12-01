@@ -401,19 +401,18 @@ class SamusReturnsPatch(APAutoPatchInterface):
         self, world: SamusReturnsWorld, item: str, remote: bool = False
     ) -> list[list[dict[str, str | int]]]:
         data = item_data_table[item]
-        if remote:
-            return [create_resource((data.item_id, 0))]
+        count = 0 if remote else 1
         match data:
             case OtherItemData(_, ItemId.DNA):
                 self.placed_dna += 1
                 item_id = ItemId(RANDO_DNA_TEMPLATE + str(self.placed_dna))
-                return [create_resource((item_id, 1))]
+                return [create_resource((item_id, count))]
             case TankData(_, item_id):
-                return [create_resource((item_id, world.ammo_amounts[item]))]
+                return [create_resource((item_id, count * world.ammo_amounts[item]))]
             case UniqueItemData(_, item_id) | OtherItemData(_, item_id):
                 ammo_id = get_ammo_id(item)
-                if ammo_id is None:
-                    return [create_resource((item_id, 1))]
+                if ammo_id is None or count == 0:
+                    return [create_resource((item_id, count))]
                 else:  # noqa: RET505
                     return [create_resource((item_id, 1), (ammo_id, world.ammo_amounts[item]))]
 

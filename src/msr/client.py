@@ -155,8 +155,30 @@ class SamusReturnsState:
 
 INVENTORY_ITEM_MAPPING: dict[str, str] = {data.item_id: name for name, data in item_data_table.items()}
 
+AREA_TO_DNA: dict[AreaId | None, ItemId] = {
+    AreaId.SURFACE_EAST: ItemId.DNA_1,
+    AreaId.AREA_1: ItemId.DNA_2,
+    AreaId.AREA_2_EXTERIOR: ItemId.DNA_3,
+    AreaId.AREA_2_INTERIOR: ItemId.DNA_4,
+    AreaId.AREA_2_ENTRYWAY: ItemId.DNA_5,
+    AreaId.AREA_3_EXTERIOR: ItemId.DNA_6,
+    AreaId.AREA_3_CAVERNS: ItemId.DNA_7,
+    AreaId.AREA_3_INTERIOR: ItemId.DNA_8,
+    AreaId.AREA_4_CAVES: ItemId.DNA_9,
+    AreaId.AREA_4_MINES: ItemId.DNA_10,
+    AreaId.AREA_5_LOBBY: ItemId.DNA_11,
+    AreaId.AREA_5_EXTERIOR: ItemId.DNA_12,
+    AreaId.AREA_5_INTERIOR: ItemId.DNA_13,
+    AreaId.AREA_6: ItemId.DNA_14,
+    AreaId.AREA_7: ItemId.DNA_15,
+    AreaId.AREA_8: ItemId.DNA_16,
+    AreaId.SURFACE_WEST: ItemId.DNA_17,
+    None: ItemId.DNA_18,
+}
+
 INVENTORY_ITEMS = [
     *INVENTORY_ITEM_MAPPING.keys(),
+    *AREA_TO_DNA.values(),
     ItemId.MISSILE_CAPACITY,
     ItemId.SUPER_MISSILE_CAPACITY,
     ItemId.POWER_BOMB_CAPACITY,
@@ -540,6 +562,8 @@ class SamusReturnsContext(BaseContext):
                         if inventory[ItemName.PowerBomb]:
                             inventory[ItemName.PowerBombTank] = internal_inventory[ItemId.POWER_BOMB_CAPACITY]
                         inventory[ItemName.EnergyTank] = internal_inventory[ItemId.MAX_ENERGY]
+                        for item in AREA_TO_DNA.values():
+                            inventory[item] = internal_inventory.get(item, 0)
                         self.game_state.inventory = inventory
                     case PacketType.RECEIVED_ITEMS:
                         self.game_state.received_item_index = int(data)
@@ -563,6 +587,7 @@ class SamusReturnsContext(BaseContext):
         # Uniques and E-tanks
         # (E-tanks can't be received in bulk, so may as well have fun and mix them into the majors)
         energy_capacity = 99
+        dna_counted = Counter()
         for network_item in self.items_received:
             item = self.item_names.lookup_in_slot(network_item.item)
             if item in unique_items:
@@ -575,9 +600,13 @@ class SamusReturnsContext(BaseContext):
                 if energy_capacity > current_inventory[ItemName.EnergyTank]:
                     await self.give_e_tank(network_item)
                     return
+            if item == ItemName.MetroidDna:
+                area = self.get_area_for_item(network_item)
+                dna_counted[area] += 1
+                if dna_counted[area] > current_inventory[AREA_TO_DNA[area]]:
+                    await self.give_metroid_dna(network_item)
+                    return
 
-        if await self.handle_metroid_dna(current_inventory):
-            return
         if await self.handle_weapon_capacity(current_inventory, ItemName.MissileLauncher):
             return
         if await self.handle_weapon_capacity(current_inventory, ItemName.SuperMissile):
@@ -587,13 +616,15 @@ class SamusReturnsContext(BaseContext):
         if await self.handle_aeion_capacity(current_inventory):
             return
 
-    async def give_items(self, msg: str | None, items: Sequence[tuple[str, int]], index: int):
+    async def give_items(
+        self, msg: str | None, items: Sequence[tuple[str, int]], index: int, area: AreaId | None = None
+    ):
         from open_samus_returns_rando.misc_patches.lua_util import lua_convert
         from open_samus_returns_rando.pickups.multiworld_integration import get_lua_for_item
 
         self.game_state.received_item_index = None
         message = lua_convert(msg, wrap_strings=True)
-        item_code = get_lua_for_item([create_resource(*items)], '""')
+        item_code = get_lua_for_item([create_resource(*items)], f'"{area or ""}"')
         await self.connector.run_lua(f"RL.ReceivePickup({message}, '{item_code}', {index})")
 
     async def give_item_if_not_owned(self, current_inventory: Counter[str], network_item: NetworkItem):
@@ -690,27 +721,21 @@ class SamusReturnsContext(BaseContext):
         await self.give_items(message, [(tanks[ItemName.AeionTank].item_id, diff)], received_item_index)
         return True
 
-    async def handle_metroid_dna(self, current_inventory: Counter[str]):
+    async def give_metroid_dna(self, network_item: NetworkItem):
         received_item_index = self.game_state.received_item_index
         if received_item_index is None:
             return False
 
-        current_amount = self.dna_required - current_inventory[ItemName.MetroidDna]
-        new_amount, last_item = self.get_received_count(ItemName.MetroidDna)
-        diff = min(new_amount, self.dna_required) - current_amount
-        if diff <= 0:
-            return False
-
-        assert last_item is not None
-        message = "Metroid DNA acquired"
-        if diff > 1:
-            message += f" x{diff}"
-        elif self.has_collected_item(last_item):
+        if self.has_collected_item(network_item):
             message = None
-        elif last_item.player != self.slot:
-            message += f" ({self.player_names[last_item.player]})"
-        # TODO: Work out a way to increment area counts when receiving local DNAs
-        await self.give_items(message, [("ITEM_RANDO_DNA", diff)], received_item_index)
+        else:
+            message = "Metroid DNA acquired"
+            if network_item.player != self.slot:
+                message += f" ({self.player_names[network_item.player]})"
+
+        area = self.get_area_for_item(network_item)
+        await self.give_items(message, [(AREA_TO_DNA[area], 1)], received_item_index, area)
+        self.game_state.received_item_index = None
         return True
 
     def get_received_count(self, item: ItemName, amount_per_item: int = 1):
@@ -725,6 +750,11 @@ class SamusReturnsContext(BaseContext):
 
     def has_collected_item(self, item: NetworkItem):
         return item.player == self.slot and item.location in self.game_state.locations
+
+    def get_area_for_item(self, item: NetworkItem):
+        if item.player != self.slot or item.location <= 0:
+            return None
+        return location_table[self.location_names.lookup_in_slot(item.location)].scenario
 
     async def handle_hints(self):
         if self.hints is None or self.hints_seen == self.game_state.hints_seen:

@@ -81,17 +81,6 @@ surface_east_data = AreaData(
                             access_rule=Has(ItemName.Hatchling),
                         ),
                     ],
-                    events=[
-                        EventData(
-                            "Proteus Ridley",
-                            VICTORY,
-                            access_rule=And(
-                                HasAll(ItemName.Hatchling, "Ridley's attention"),
-                                HasDna(),
-                                can_combat_ridley,
-                            ),
-                        )
-                    ],
                 ),
             ],
         ),
@@ -663,7 +652,22 @@ surface_west_data = AreaData(
         RoomData(
             West.LandingSite,
             id="collision_camera_000",
-            regions=[],  # Logic is handled by Surface East Landing Site. This is only here so the room name appears.
+            regions=[
+                RegionData(
+                    "Ridley",
+                    events=[
+                        EventData(
+                            "Proteus Ridley",
+                            VICTORY,
+                            access_rule=And(
+                                can_climb_wall,
+                                Has(ItemName.Hatchling),
+                                can_combat_ridley,
+                            ),
+                        )
+                    ],
+                ),
+            ],
         ),
         RoomData(
             West.TransportArea8,
@@ -759,12 +763,14 @@ surface_west_data = AreaData(
                                 can_escape_transport_area_8.rule,
                             ),
                         ),
-                    ],
-                    events=[
-                        EventData(
-                            "Exit",
-                            item_name="Ridley's attention",
-                            access_rule=HasDna(),
+                        ExitData(
+                            Door.Open,
+                            West.LandingSite.subregion("Ridley"),
+                            access_rule=And(
+                                HasAny(ItemName.Hatchling, ItemName.MorphBall),
+                                can_escape_transport_area_8.rule,
+                                HasDna(),
+                            ),
                         ),
                     ],
                 ),

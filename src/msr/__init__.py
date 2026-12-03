@@ -126,10 +126,10 @@ class SamusReturnsWorld(World):
         major_item_pool.update(major_items.keys())
         if self.options.shuffle_reserve_tanks:
             major_item_pool.update(reserve_tanks.keys())
+        if self.options.progressive_beams.value:
+            add_progressive_item(major_item_pool, ItemName.ProgressiveBeam)
         if self.options.progressive_suits.value:
-            major_item_pool[ItemName.VariaSuit] = 0
-            major_item_pool[ItemName.GravitySuit] = 0
-            major_item_pool[ItemName.ProgressiveSuit] = 2
+            add_progressive_item(major_item_pool, ItemName.ProgressiveSuit)
 
         local_dna_count = get_local_dna_count(self)
         major_item_pool[ItemName.MetroidDna] = self.options.dna_available.value - local_dna_count
@@ -325,6 +325,13 @@ class SamusReturnsWorld(World):
                 setattr(self.options, key, option.from_any(value))
 
         self.ammo_amounts = slot_data["ammo_amounts"]
+
+
+def add_progressive_item(item_pool: Counter[ItemName], item: ItemName):
+    sequence = progressive_items[item].sequence
+    for replaced_item in sequence:
+        item_pool[replaced_item] = 0
+    item_pool[item] = len(sequence)
 
 
 def get_local_dna_count(world: SamusReturnsWorld):

@@ -45,6 +45,12 @@ class LocalDna(Range):
     default = 0
 
 
+class ProgressiveBeams(Toggle):
+    """
+    Replace the Wave Beam, Spazer Beam, and Plasma Beam with Progressive Beam items.
+    """
+
+
 class ProgressiveSuits(Toggle):
     """
     Replace the Varia Suit and Gravity Suit with Progressive Suit items.
@@ -265,6 +271,7 @@ msr_option_groups = [
         "Item Pool",
         [
             LocalDna,
+            ProgressiveBeams,
             ProgressiveSuits,
             ReserveTankShuffle,
             ScanPulseStart,
@@ -318,6 +325,7 @@ class SamusReturnsOptions(PerGameCommonOptions):
 
     # Item pool
     local_dna: LocalDna
+    progressive_beams: ProgressiveBeams
     progressive_suits: ProgressiveSuits
     shuffle_reserve_tanks: ReserveTankShuffle
     starting_scan_pulse: ScanPulseStart

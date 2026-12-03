@@ -25,6 +25,7 @@ class ItemName(StrEnum):
     PlasmaBeam = "Plasma Beam"
     ChargeBeam = "Charge Beam"
     IceBeam = "Ice Beam"
+    ProgressiveBeam = "Progressive Beam"
 
     MorphBall = "Morph Ball"
     SpiderBall = "Spider Ball"
@@ -167,6 +168,7 @@ reserve_tanks = {
 
 progressive_items = {
     ItemName.ProgressiveSuit: ProgressiveItemData(81, (ItemName.VariaSuit, ItemName.GravitySuit)),
+    ItemName.ProgressiveBeam: ProgressiveItemData(82, (ItemName.WaveBeam, ItemName.SpazerBeam, ItemName.PlasmaBeam)),
 }
 
 other_items: dict[ItemName, OtherItemData] = {
@@ -255,6 +257,7 @@ item_groups = {
         ItemName.WaveBeam,
         ItemName.SpazerBeam,
         ItemName.PlasmaBeam,
+        ItemName.ProgressiveBeam,
     ),
     "Suits": item_group(
         ItemName.VariaSuit,
@@ -275,6 +278,7 @@ item_groups = {
         ItemName.WaveBeam,
         ItemName.SpazerBeam,
         ItemName.PlasmaBeam,
+        ItemName.ProgressiveBeam,
         ItemName.ScrewAttack,
         ItemName.BeamBurst,
     ),

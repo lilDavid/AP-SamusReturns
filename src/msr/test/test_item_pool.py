@@ -70,6 +70,9 @@ class TestProgressive(SamusReturnsTestBase):
         field: True for field in SamusReturnsOptions.type_hints.keys() if field.startswith("progressive")
     }
 
+    def assert_pool_contains(self, item_pool: Counter[str], item: ItemName, expected: int):
+        self.assertEqual(item_pool[item], expected, f"{item}{'s' if expected > 1 else ''} in item pool")
+
     def test_all_progressive_sets(self):
         if not self.constructed:
             return
@@ -77,6 +80,11 @@ class TestProgressive(SamusReturnsTestBase):
         item_pool = self.get_item_pool()
 
         with self.subTest("Progressive Suits"):
-            self.assertEqual(item_pool[ItemName.ProgressiveSuit], 2, "Progressive Suits in item pool")
-            self.assertEqual(item_pool[ItemName.VariaSuit], 0, "Varia Suit in item pool")
-            self.assertEqual(item_pool[ItemName.GravitySuit], 0, "Gravity Suit in item pool")
+            self.assert_pool_contains(item_pool, ItemName.ProgressiveSuit, 2)
+            self.assert_pool_contains(item_pool, ItemName.VariaSuit, 0)
+            self.assert_pool_contains(item_pool, ItemName.GravitySuit, 0)
+        with self.subTest("Progressive Beams"):
+            self.assert_pool_contains(item_pool, ItemName.ProgressiveBeam, 3)
+            self.assert_pool_contains(item_pool, ItemName.WaveBeam, 0)
+            self.assert_pool_contains(item_pool, ItemName.SpazerBeam, 0)
+            self.assert_pool_contains(item_pool, ItemName.PlasmaBeam, 0)

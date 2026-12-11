@@ -936,10 +936,13 @@ def launch(*launch_args: str):
         ctx.run_cli()
 
         if patcher is not None:
-            target = get_patch_destination(args.patch_file)
-            await asyncio.get_event_loop().run_in_executor(None, patch_game, ctx, patcher, target)
-            logger.info(f"Wrote randomizer patch to {target}")
-            launch_game()
+            try:
+                target = get_patch_destination(args.patch_file)
+                await asyncio.get_event_loop().run_in_executor(None, patch_game, ctx, patcher, target)
+                logger.info(f"Wrote randomizer patch to {target}")
+                launch_game()
+            except Exception as e:
+                logger.exception(e)
 
         ctx.game_sync_task = asyncio.create_task(ctx.game_sync_loop(), name="Samus Returns Sync")
 

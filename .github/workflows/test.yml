@@ -38,6 +38,10 @@ jobs:
           fetch-depth: 0
           path: AP-SamusReturns
 
+      - name: Setup env
+        run: echo "AP_TEST_WORLDS=msr" >> "$GITHUB_ENV"
+        shell: bash
+
       - name: Setup Python
         uses: actions/setup-python@v6
         with:

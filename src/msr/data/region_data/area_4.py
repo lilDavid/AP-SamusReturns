@@ -20,6 +20,7 @@ from ...logic import (
     can_ibj,
     can_movement,
     can_power_bomb,
+    can_precise_aim,
     can_short_shaft,
     can_shorter_shaft,
     can_spider,
@@ -32,7 +33,7 @@ from ...logic import (
     has_knowledge,
 )
 from ...logic.combat import can_combat_evolved_alpha, can_combat_evolved_gamma, can_combat_gamma, can_combat_zeta
-from ...options import IBJ, DamageBoost, Knowledge, Movement, SuperJump, WallJump
+from ...options import IBJ, DamageBoost, Knowledge, Movement, PreciseAim, SuperJump, WallJump
 from ..room_names import Area
 from ..room_names import Area3Exterior as Area3
 from ..room_names import Area4Caves as Caves
@@ -736,7 +737,7 @@ area_4_caves_data = AreaData(
                                 Or(
                                     Has(ItemName.IceBeam),
                                     # Drop down and shoot the block in midair
-                                    can_almost_higher_jump & can_movement(Movement.option_simple),
+                                    can_almost_higher_jump & can_precise_aim(PreciseAim.option_medium),
                                 ),
                             ),
                         )

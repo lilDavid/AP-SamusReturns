@@ -14,7 +14,18 @@ from ..data import GAME_NAME
 from ..data.region_data import Door
 from ..data.room_names import RoomName
 from ..items import BASE_ENERGY, DAMAGE_REDUCTION, ItemName
-from ..options import IBJ, DamageBoost, DamageRuns, Knowledge, LogicTrick, MorphExtend, Movement, SuperJump, WallJump
+from ..options import (
+    IBJ,
+    DamageBoost,
+    DamageRuns,
+    Knowledge,
+    LogicTrick,
+    MorphExtend,
+    Movement,
+    PreciseAim,
+    SuperJump,
+    WallJump,
+)
 
 if TYPE_CHECKING:
     from .. import SamusReturnsWorld
@@ -108,6 +119,10 @@ def can_damage_boost(damage_boost: int):
     return Trick(DamageBoost, damage_boost)
 
 
+def can_precise_aim(precise_aim: int):
+    return Trick(PreciseAim, precise_aim)
+
+
 def has_knowledge(knowledge: int):
     return Trick(Knowledge, knowledge)
 
@@ -141,8 +156,8 @@ def can_ibj(ibj: int):
 
 can_beam_burst = Has(ItemName.BeamBurst) & HasAny(ItemName.WaveBeam, ItemName.SpazerBeam, ItemName.PlasmaBeam)
 
-can_beam_block_through_tunnel = Or(Has(ItemName.WaveBeam), can_bomb_block, can_movement(Movement.option_simple))
-can_beam_block_through_fan_tunnel = Or(Has(ItemName.WaveBeam), can_power_bomb, can_movement(Movement.option_simple))
+can_beam_block_through_tunnel = Or(Has(ItemName.WaveBeam), can_bomb_block, can_precise_aim(PreciseAim.option_easy))
+can_beam_block_through_fan_tunnel = Or(Has(ItemName.WaveBeam), can_power_bomb, can_precise_aim(PreciseAim.option_easy))
 
 can_spider = HasAll(ItemName.MorphBall, ItemName.SpiderBall)
 can_spider_boost = HasAll(ItemName.MorphBall, ItemName.SpiderBall, ItemName.PowerBomb)

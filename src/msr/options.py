@@ -158,6 +158,16 @@ class DamageBoost(LogicTrick):
     option_static = 1
 
 
+class PreciseAim(LogicTrick):
+    """
+    Tricks that require aiming at small, offscreen, or moving targets.
+    """
+
+    display_name = "Precise Aiming"
+    option_easy = 1
+    option_medium = 2
+
+
 class Knowledge(LogicTrick):
     """
     Tricks that require knowledge of how the game works or offscreen portions of the map.
@@ -288,6 +298,7 @@ msr_option_groups = [
         [
             CombatLogic,
             Knowledge,
+            PreciseAim,
             WallJump,
             SuperJump,
             IBJ,
@@ -336,6 +347,7 @@ class SamusReturnsOptions(PerGameCommonOptions):
     # Logic
     combat_logic: CombatLogic
     knowledge: Knowledge
+    precise_aim: PreciseAim
     wall_jump: WallJump
     super_jump: SuperJump
     infinite_bomb_jump: IBJ

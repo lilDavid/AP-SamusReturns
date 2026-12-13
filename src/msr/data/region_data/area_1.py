@@ -20,13 +20,14 @@ from ...logic import (
     can_morph_extend,
     can_movement,
     can_power_bomb,
+    can_precise_aim,
     can_spider,
     can_super_jump,
     can_super_jump_morph_extend,
     can_wall_jump,
 )
 from ...logic.combat import can_combat_alpha
-from ...options import IBJ, MorphExtend, Movement, SuperJump, WallJump
+from ...options import IBJ, MorphExtend, Movement, PreciseAim, SuperJump, WallJump
 from ..room_names import Area, Area1
 from ..room_names import Area2Entryway as Area2
 from ..room_names import SurfaceEast as Surface
@@ -70,7 +71,7 @@ area_1_data = AreaData(
                                 Has(ItemName.MorphBall),
                                 Or(
                                     HasAny(ItemName.PowerBomb, ItemName.ScrewAttack),
-                                    Has(ItemName.MissileLauncher) & can_beam_block_through_tunnel,
+                                    can_any_missile & can_beam_block_through_tunnel,
                                 ),
                             ),
                         ),
@@ -88,8 +89,8 @@ area_1_data = AreaData(
                                     Has(ItemName.Bomb),
                                     And(
                                         # Shoot the missile block in the tunnel from the opposite side
-                                        can_movement(Movement.option_simple),
-                                        Has(ItemName.MissileLauncher),
+                                        can_precise_aim(PreciseAim.option_medium),
+                                        can_any_missile,
                                     ),
                                     And(
                                         Has(ItemName.ScrewAttack),

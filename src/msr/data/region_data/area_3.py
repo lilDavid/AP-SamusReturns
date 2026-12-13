@@ -7,7 +7,6 @@ from ...logic import (
     can_almost_high_ledge,
     can_almost_higher_jump,
     can_any_missile,
-    can_beam_block_through_tunnel,
     can_blobthrower,
     can_bomb,
     can_bomb_block,
@@ -24,6 +23,7 @@ from ...logic import (
     can_ibj,
     can_movement,
     can_power_bomb,
+    can_precise_aim,
     can_short_shaft,
     can_shorter_shaft,
     can_spider,
@@ -34,7 +34,6 @@ from ...logic import (
     can_take_damage,
     can_thorns,
     can_wall_jump,
-    has_knowledge,
 )
 from ...logic.combat import (
     can_combat_alpha,
@@ -43,7 +42,7 @@ from ...logic.combat import (
     can_combat_gamma,
     combat_logic_normal,
 )
-from ...options import IBJ, DamageBoost, Knowledge, Movement, SuperJump, WallJump
+from ...options import IBJ, DamageBoost, Movement, PreciseAim, SuperJump, WallJump
 from ..room_names import Area
 from ..room_names import Area2Entryway as Area2
 from ..room_names import Area3Caverns as Caverns
@@ -138,7 +137,7 @@ area_3_exterior_data = AreaData(
                         ExitData(
                             Door.MorphTunnel,
                             Subregion("Lower"),
-                            access_rule=can_beam_block_through_tunnel & can_any_missile,
+                            access_rule=can_precise_aim(PreciseAim.option_medium) & can_any_missile,
                         ),
                         ExitData(
                             Door.Normal,
@@ -314,7 +313,7 @@ area_3_exterior_data = AreaData(
                             Subregion("Top"),
                             access_rule=And(
                                 # Grapple point is offscreen without high jump
-                                has_knowledge(Knowledge.option_simple) | can_almost_high_ledge,
+                                can_precise_aim(PreciseAim.option_easy) | can_almost_high_ledge,
                                 Has(ItemName.GrappleBeam),
                                 can_spider,
                             ),
@@ -1199,7 +1198,7 @@ area_3_caverns_data = AreaData(
                                 And(
                                     Has(ItemName.GrappleBeam),
                                     Or(
-                                        has_knowledge(Knowledge.option_simple),
+                                        can_precise_aim(PreciseAim.option_easy),  # Offscreen grapple point
                                         can_climb_wall,
                                         can_almost_higher_jump,
                                         # TODO: HJB DBJ + dboost does it but I can't represent it

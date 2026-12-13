@@ -758,8 +758,14 @@ area_2_exterior_data = AreaData(
                                 can_climb_shaft,
                                 Or(
                                     can_bomb,
-                                    # Time an unmorph to grab the ledge
-                                    can_movement(Movement.option_simple) & can_power_bomb,
+                                    And(
+                                        can_power_bomb,
+                                        Or(
+                                            Has(ItemName.PhaseDrift),
+                                            # Time an unmorph to grab the ledge
+                                            can_movement(Movement.option_simple),
+                                        ),
+                                    ),
                                 ),
                             )
                         ),

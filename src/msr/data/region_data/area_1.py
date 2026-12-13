@@ -410,7 +410,7 @@ area_1_data = AreaData(
                     pickups=[
                         PickupData(
                             "Crevice",
-                            access_rule=can_almost_high_ledge,
+                            access_rule=can_almost_high_ledge & Has(ItemName.MorphBall),
                         ),
                     ],
                 ),

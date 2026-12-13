@@ -743,6 +743,7 @@ surface_west_data = AreaData(
                                     # Midair morph into ceiling with spider
                                     Has(ItemName.SpaceJump) & can_movement(Movement.option_simple),
                                 ),
+                                can_bomb_block,
                             ),
                         )
                     ],
